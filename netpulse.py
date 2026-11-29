@@ -4109,7 +4109,8 @@ def manage_servers():
                     ai_s = f"{c}OK{RST}" if dt["ai"] else "\033[91mNO\033[0m"
 
 
-                    print(f"  {c}[+] Пакеты: {dt['ok']}/3 | Ср. пинг: {dt['avg']}ms | Jitter: {dt['jitter']}ms | YouTube: {yt_s} | ChatGPT: {ai_s} | Steam: {c + 'OK' + RST if dt.get('st') else '\033[91mNO\033[0m'}{RST}")
+                    st_s = c + 'OK' + RST if dt.get('st') else '\033[91mNO\033[0m'
+                    print(f"  {c}[+] Пакеты: {dt['ok']}/3 | Ср. пинг: {dt['avg']}ms | Jitter: {dt['jitter']}ms | YouTube: {yt_s} | ChatGPT: {ai_s} | Steam: {st_s}{RST}")
 
 
                 else: print("  \033[91m[!] Узел не прошёл глубокий тест.\033[0m")
