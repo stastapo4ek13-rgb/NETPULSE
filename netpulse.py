@@ -6772,7 +6772,7 @@ def _inspect_vpn_uri_weaknesses(uri: str):
                     weaknesses.append(f"слабый шифр Shadowsocks ({weak_c})")
                     break
     else:
-        weaknesses.append(f"нестандартная/непроверенная схема ({scheme or "unknown"})")
+        weaknesses.append(f"нестандартная/непроверенная схема ({scheme or 'unknown'})")
     try:
         if "parse_row_info" in globals():
             _, _, _, ms, spd, _ = parse_row_info(u)
