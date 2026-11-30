@@ -133,7 +133,7 @@ WHITELIST_SNI = (
 BLOCKED_COUNTRIES = ("RU",)
 
 
-TCP_WORKERS = 300
+TCP_WORKERS = 360
 
 
 SPEED_URL = "https://cloudflare.com"
@@ -142,7 +142,7 @@ SPEED_URL = "https://cloudflare.com"
 IPIFY_URL = "https://icanhazip.com"
 
 
-TIMEOUT = 4.0
+TIMEOUT = 6.5
 
 
 
@@ -223,7 +223,7 @@ RU_BYPASS_DOMAINS = [".ru", ".xn--p1ai", ".su", "yandex.ru", "ya.ru", "vk.com", 
 CUSTOM_FILE, BL_FILE, CFG_FILE, FAV_FILE, CACHE_FILE, STATS_FILE, LOG_FILE = "custom_sources.txt", "netpulse_blacklist.json", "netpulse_config.json", "favorites.txt", "alive_cache.json", "sources_stats.json", "netpulse_vpn.log"
 
 
-CFG = {"lang": "RU", "color": "\033[38;2;157;78;221m", "cname": "#9D4EDD", "countries": set(), "proto": "", "src": 0, "gh_lang": 0, "wl_mode": 0, "use_px": False, "px_port": 10809, "sub_port": 18080, "tun": False, "failover": True, "blacklist": True, "geoip": True, "strict_ip": True, "tls_frag": False, "proc_mode": 0, "proc_list": "", "autostart": False, "start_tray": False, "auto_conn_cc": "", "auto_scan_min": 0, "speed": True, "mode": 3, "repos": 40, "batch_cap": 3500, "limit": 40, "min_speed": 0.0, "max_ping": 0, "font": 1, "tstyle": 1, "winfont": "Consolas", "compact": False, "overlay": False, "grad": 1, "bstyle": 1, "music": False, "music_vol": 60, "music_track": 1, "music_file": "", "music_dir": "", "music_shuffle": True, "ov_style": 1, "ov_pos": 1, "ov_alpha": 100, "user_presets": {}, "token": "", "bg": 6, "target": 1, "xray": "", "singbox": "", "dev_mode": False}
+CFG = {"lang": "RU", "color": "\033[38;2;157;78;221m", "cname": "#9D4EDD", "countries": set(), "proto": "", "src": 0, "gh_lang": 0, "wl_mode": 0, "use_px": False, "px_port": 10809, "sub_port": 18080, "tun": False, "failover": True, "blacklist": True, "geoip": True, "strict_ip": True, "tls_frag": False, "proc_mode": 0, "proc_list": "", "autostart": False, "start_tray": False, "auto_conn_cc": "", "auto_scan_min": 0, "speed": True, "mode": 3, "repos": 40, "batch_cap": 5000, "limit": 150, "min_speed": 0.0, "max_ping": 0, "font": 1, "tstyle": 1, "winfont": "Consolas", "compact": False, "overlay": False, "grad": 1, "bstyle": 1, "music": False, "music_vol": 60, "music_track": 1, "music_file": "", "music_dir": "", "music_shuffle": True, "ov_style": 1, "ov_pos": 1, "ov_alpha": 100, "user_presets": {}, "token": "", "bg": 6, "target": 1, "xray": "", "singbox": "", "dev_mode": False}
 
 _LIVENESS_PATH = Path(__file__).resolve().parent / "netpulse_liveness.json"
 
@@ -827,10 +827,10 @@ RST, DIM = "\033[0m", "\033[2m"
 TXT = {
 
 
-    "RU": {"sub": "Интернет-мультитул (VPN / Музыка / Утилиты) V3.2", "auth": "Авторы: Gemini & Glitch", "m1": "1. Запустить поиск / Допроверить кэш", "m2": "2. Проверить буфер обмена (Clipboard Scan)", "m3": "3. Менеджер серверов (VPN / TUN / Трафик-лог)", "m4": "4. Рейтинг репозиториев и Приоритет скана", "m5": "5. Защита от белых списков (CDN + RU-SNI)", "m6": "6. Источники / Язык баз / Карантин", "m7": "7. Прокси v2rayN для парсинга", "m8": "8. Страны и Протокол поиска (без RU)", "m9": "9. GeoIP / Strict Anti-DPI (Смена IP)", "m10": "10. Цель проверки (Сайт)", "m11": "11. Замер скорости / Нагрузка на ЦП", "m12": "12. Лимиты / Мин.Скорость / Макс.Пинг", "m13": "13. Кастомизация (Цвет, Фон и Шрифт)", "m14": "14. Язык / Ярлык / Ядра / Токен / Порт", "m15": "15. Авто-проверка по расписанию (Таймер)", "m0": "0. Выход  |  [W] Свернуть в системный трей", "ask": "Выберите пункт меню > ", "all": "ВСЕ (без RU)", "on": "ВКЛ", "off": "ВЫКЛ", "unit": "узл/с", "wl_m": {0: "АВТО (CDN)", 1: "Приоритет RU-SNI", 2: "Строго RU-SNI"}, "srcs": {0: "ВСЕ (GH+TG+Web)", 1: "Только GH", 2: "Только TG+Web", 3: "GH+Web"}, "gh_l": {0: "RU+EN", 1: "Только RU", 2: "Только EN"}, "bgs": {1: "Пульс", 2: "Матрица", 3: "Поток", 4: "Звезды", 5: "Радар", 6: "ДНК", 7: "Дождь", 8: "Волны", 9: "Искры", 10: "Сканер", 0: "Выкл"}, "modes": {1: "2x20", 2: "4x25", 3: "6x25"}, "s1": "[1/5] Сбор источников (GitHub / CDN / TG / Web)...", "s2": "[2/5] Скачивание и парсинг", "s3": "[3/5] Умный фильтр и TCP-отсев", "s4": "[4/5] Турбо-проверка (Ctrl+C = Стоп)", "s5": "[5/5] Замер скорости скачивания", "done": "Готово! Рабочих серверов:", "url": "Подписки:", "back": "Нажмите Enter для возврата в меню...", "bat_ok": "[+] Ярлык NETPULSE.bat создан на Рабочем столе!", "no_xray": "[!] Ядра не найдены! Скачать автоматически с GitHub? (Y/N) > "},
+    "RU": {"sub": "Интернет-мультитул (VPN / Музыка / Утилиты) V3.2", "auth": "Авторы: Gemini & voron", "m1": "1. Запустить поиск / Допроверить кэш", "m2": "2. Проверить буфер обмена (Clipboard Scan)", "m3": "3. Менеджер серверов (VPN / TUN / Трафик-лог)", "m4": "4. Рейтинг репозиториев и Приоритет скана", "m5": "5. Защита от белых списков (CDN + RU-SNI)", "m6": "6. Источники / Язык баз / Карантин", "m7": "7. Прокси v2rayN для парсинга", "m8": "8. Страны и Протокол поиска (без RU)", "m9": "9. GeoIP / Strict Anti-DPI (Смена IP)", "m10": "10. Цель проверки (Сайт)", "m11": "11. Замер скорости / Нагрузка на ЦП", "m12": "12. Лимиты / Мин.Скорость / Макс.Пинг", "m13": "13. Кастомизация (Цвет, Фон и Шрифт)", "m14": "14. Язык / Ярлык / Ядра / Токен / Порт", "m15": "15. Авто-проверка по расписанию (Таймер)", "m0": "0. Выход  |  [W] Свернуть в системный трей", "ask": "Выберите пункт меню > ", "all": "ВСЕ (без RU)", "on": "ВКЛ", "off": "ВЫКЛ", "unit": "узл/с", "wl_m": {0: "АВТО (CDN)", 1: "Приоритет RU-SNI", 2: "Строго RU-SNI"}, "srcs": {0: "ВСЕ (GH+TG+Web)", 1: "Только GH", 2: "Только TG+Web", 3: "GH+Web"}, "gh_l": {0: "RU+EN", 1: "Только RU", 2: "Только EN"}, "bgs": {1: "Пульс", 2: "Матрица", 3: "Поток", 4: "Звезды", 5: "Радар", 6: "ДНК", 7: "Дождь", 8: "Волны", 9: "Искры", 10: "Сканер", 0: "Выкл"}, "modes": {1: "2x20", 2: "4x25", 3: "6x25"}, "s1": "[1/5] Сбор источников (GitHub / CDN / TG / Web)...", "s2": "[2/5] Скачивание и парсинг", "s3": "[3/5] Умный фильтр и TCP-отсев", "s4": "[4/5] Турбо-проверка (Ctrl+C = Стоп)", "s5": "[5/5] Замер скорости скачивания", "done": "Готово! Рабочих серверов:", "url": "Подписки:", "back": "Нажмите Enter для возврата в меню...", "bat_ok": "[+] Ярлык NETPULSE.bat создан на Рабочем столе!", "no_xray": "[!] Ядра не найдены! Скачать автоматически с GitHub? (Y/N) > "},
 
 
-    "EN": {"sub": "Internet Multi-Tool & VPN Manager V3.2", "auth": "Authors: Gemini & Glitch", "m1": "1. Start Scan / Resume TCP Cache", "m2": "2. Clipboard Scan (Paste & Test)", "m3": "3. Server Manager (VPN / TUN / Traffic Log)", "m4": "4. Repo Leaderboard & Scan Priority", "m5": "5. Whitelist Shield (CDN + RU-SNI)", "m6": "6. Sources / Repo Lang / Quarantine", "m7": "7. v2rayN Proxy for Scraping", "m8": "8. Countries & Protocol (No RU)", "m9": "9. GeoIP / Strict Anti-DPI (IP Check)", "m10": "10. Validation Target Site", "m11": "11. Speed Test / CPU Load Mode", "m12": "12. Repos / [4/5] Cap / Limit", "m13": "13. Customization (RGB Color & 10 BGs)", "m14": "14. Lang / Shortcut / Cores / Token / Port", "m15": "15. Scheduled Auto-Scan (Timer)", "m0": "0. Exit  |  [W] Minimize to System Tray", "ask": "Select option > ", "all": "ALL (No RU)", "on": "ON", "off": "OFF", "unit": "nodes/s", "wl_m": {0: "AUTO (CDN)", 1: "Priority RU-SNI", 2: "Strict RU-SNI"}, "srcs": {0: "ALL (GH+TG+Web)", 1: "GH Only", 2: "TG+Web Only", 3: "GH+Web"}, "gh_l": {0: "RU+EN", 1: "RU Only", 2: "EN Only"}, "bgs": {1: "Pulse", 2: "Matrix", 3: "Stream", 4: "Stars", 5: "Radar", 6: "DNA", 7: "Rain", 8: "Sine", 9: "Sparks", 10: "Laser", 0: "Off"}, "modes": {1: "2x20", 2: "4x25", 3: "6x25"}, "s1": "[1/5] Collecting sources (GitHub / CDN / TG / Web)...", "s2": "[2/5] Downloading & parsing", "s3": "[3/5] Smart filter & TCP check", "s4": "[4/5] Turbo batch check (Ctrl+C = Stop)", "s5": "[5/5] Measuring download speed", "done": "Done! Working servers:", "url": "Subscriptions:", "back": "Press Enter to return to menu...", "bat_ok": "[+] Shortcut NETPULSE.bat created on Desktop!", "no_xray": "[!] Cores not found! Download automatically from GitHub? (Y/N) > "}
+    "EN": {"sub": "Internet Multi-Tool & VPN Manager V3.2", "auth": "Authors: Gemini & voron", "m1": "1. Start Scan / Resume TCP Cache", "m2": "2. Clipboard Scan (Paste & Test)", "m3": "3. Server Manager (VPN / TUN / Traffic Log)", "m4": "4. Repo Leaderboard & Scan Priority", "m5": "5. Whitelist Shield (CDN + RU-SNI)", "m6": "6. Sources / Repo Lang / Quarantine", "m7": "7. v2rayN Proxy for Scraping", "m8": "8. Countries & Protocol (No RU)", "m9": "9. GeoIP / Strict Anti-DPI (IP Check)", "m10": "10. Validation Target Site", "m11": "11. Speed Test / CPU Load Mode", "m12": "12. Repos / [4/5] Cap / Limit", "m13": "13. Customization (RGB Color & 10 BGs)", "m14": "14. Lang / Shortcut / Cores / Token / Port", "m15": "15. Scheduled Auto-Scan (Timer)", "m0": "0. Exit  |  [W] Minimize to System Tray", "ask": "Select option > ", "all": "ALL (No RU)", "on": "ON", "off": "OFF", "unit": "nodes/s", "wl_m": {0: "AUTO (CDN)", 1: "Priority RU-SNI", 2: "Strict RU-SNI"}, "srcs": {0: "ALL (GH+TG+Web)", 1: "GH Only", 2: "TG+Web Only", 3: "GH+Web"}, "gh_l": {0: "RU+EN", 1: "RU Only", 2: "EN Only"}, "bgs": {1: "Pulse", 2: "Matrix", 3: "Stream", 4: "Stars", 5: "Radar", 6: "DNA", 7: "Rain", 8: "Sine", 9: "Sparks", 10: "Laser", 0: "Off"}, "modes": {1: "2x20", 2: "4x25", 3: "6x25"}, "s1": "[1/5] Collecting sources (GitHub / CDN / TG / Web)...", "s2": "[2/5] Downloading & parsing", "s3": "[3/5] Smart filter & TCP check", "s4": "[4/5] Turbo batch check (Ctrl+C = Stop)", "s5": "[5/5] Measuring download speed", "done": "Done! Working servers:", "url": "Subscriptions:", "back": "Press Enter to return to menu...", "bat_ok": "[+] Shortcut NETPULSE.bat created on Desktop!", "no_xray": "[!] Cores not found! Download automatically from GitHub? (Y/N) > "}
 
 
 }
@@ -1049,7 +1049,7 @@ def parse_ss(uri):
 def make_gh_mirrors(o, n, b, p):
 
 
-    return [f"{GH_HOST}/{o}/{n}/blob/{b}/{p}", f"{JSDELIVR}/{o}/{n}@{b}/{p}", f"{RAW}/{o}/{n}/{b}/{p}"]
+    return [f"{RAW}/{o}/{n}/{b}/{p}", f"{JSDELIVR}/{o}/{n}@{b}/{p}", f"{GH_HOST}/{o}/{n}/blob/{b}/{p}"]
 
 
 
@@ -1301,6 +1301,32 @@ def parse_text(txt):
 
 
 
+def tcp_ping_node(uri, tout=2.5):
+    try:
+        clean = first(uri.split("#"), uri)
+        _, host, port = get_hp(clean)
+        if not host or not port:
+            return None
+        pt = int(port)
+        if pt <= 0 or pt > 65535:
+            return None
+        import socket
+        t0 = time.perf_counter()
+        with socket.create_connection((host.strip("[]"), pt), timeout=max(0.3, float(tout))):
+            pass
+        return max(1, int((time.perf_counter() - t0) * 1000))
+    except Exception:
+        return None
+
+
+def _replace_tag_ms(cfg_uri, new_ms):
+    if "#" not in cfg_uri:
+        return cfg_uri
+    head, tag = cfg_uri.split("#", 1)
+    new_tag = re.sub(r"(_)\d+ms(?=(?:_|$))", rf"\g<1>{int(new_ms)}ms", tag)
+    return f"{head}#{new_tag}"
+
+
 def get_hp(uri):
 
 
@@ -1451,7 +1477,7 @@ def smart_prefilter(raw_list):
                 sub24 = ".".join(parts[:3])
 
 
-                if subnets.get(sub24, 0) >= 4: continue
+                if subnets.get(sub24, 0) >= 16: continue
 
 
                 subnets[sub24] = subnets.get(sub24, 0) + 1
@@ -1470,29 +1496,17 @@ def smart_prefilter(raw_list):
 
 
 def tcp_ok(item):
-
-
     src, uri = item
-
-
     try:
-
-
         sc, h, pt = get_hp(uri)
-
-
-        if not h or not pt: return None
-
-
-        if sc in ("hy2", "tuic"): return (src, uri) if CFG.get("singbox") and os.path.exists(CFG.get("singbox", "")) else None
-
-
-        with socket.create_connection((h, pt), timeout=0.9): return (src, uri)
-
-
-    except Exception: return None
-
-
+        if not h or not pt:
+            return None
+        if sc in ("hy2", "tuic"):
+            return (src, uri)
+        with socket.create_connection((h.strip("[]"), int(pt)), timeout=0.75):
+            return (src, uri)
+    except Exception:
+        return None
 VALID_SS_METHODS = {"aes-128-gcm", "aes-256-gcm", "chacha20-ietf-poly1305", "chacha20-poly1305", "2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305", "none", "plain"}
 
 
@@ -2205,18 +2219,23 @@ def probe_local_port(port, speed_mode=False, cc_mode=False):
 
 
         if not speed_mode:
-
-
+            fast_to = min(max(float(TIMEOUT), 0.5), 3.0)
+            try:
+                t_fast = time.time()
+                r_fast = sess.get("https://www.gstatic.com/generate_204", proxies=px, timeout=fast_to)
+                if r_fast.status_code in (200, 204):
+                    return max(1, int((time.time() - t_fast) * 1000))
+            except Exception:
+                pass
+            t_fb = time.time()
             res = sess.get(first(TARGETS.get(CFG.get("target", 1), ("https://icanhazip.com", "")), "https://icanhazip.com"), proxies=px, timeout=TIMEOUT)
-
-
-            return int((time.time() - t0) * 1000) if res.status_code in (200, 204) else None
-
+            return max(1, int((time.time() - t_fb) * 1000)) if res.status_code in (200, 204) else None
 
         dl = 0
 
 
-        with sess.get(SPEED_URL, proxies=px, stream=True, timeout=(5, 12)) as r:
+        _sp_to = min(max(float(TIMEOUT) * 2.0, 4.0), 8.0)
+        with sess.get(SPEED_URL, proxies=px, stream=True, timeout=(min(3.5, _sp_to), _sp_to)) as r:
 
 
             for ch in r.iter_content(65536):
@@ -2516,7 +2535,13 @@ def run_batch_group(items, is_sb=False):
             proc.stdin.write(json.dumps({"log": {"loglevel": "none"}, "dns": {"servers": ["localhost"]}, "inbounds": inbs, "outbounds": outs, "routing": {"domainStrategy": "AsIs", "rules": rules}}).encode("utf-8")); proc.stdin.close()
 
 
-        if not wait_port(last_pt, 50): return list()
+        if not wait_port(last_pt, 50):
+            try:
+                if proc and proc.poll() is None:
+                    proc.kill()
+            except Exception:
+                pass
+            return list()
 
 
         def test_slot(slot):
@@ -2528,7 +2553,7 @@ def run_batch_group(items, is_sb=False):
             src, uri, pt = slot; strict, need_geo = CFG.get("strict_ip", True) and bool(REAL_HOME_IP), bool(CFG["countries"]) or CFG.get("geoip", True); need_trace, cc = need_geo or strict, "FAST"
 
 
-            if need_trace and CFG.get("target", 1) == 1:
+            if False and need_trace and CFG.get("target", 1) == 1:
 
 
                 tr_cc, tr_ip, ms = fetch_trace_info({"http": f"http://127.0.0.1:{pt}", "https": f"http://127.0.0.1:{pt}"}, TIMEOUT, need_geo)
@@ -2543,7 +2568,7 @@ def run_batch_group(items, is_sb=False):
             else:
 
 
-                ms = probe_local_port(pt, False, False)
+                ms = 1 if probe_local_port(pt, False, False) is not None else None
 
 
                 if ms is None: return None
@@ -2576,39 +2601,25 @@ def run_batch_group(items, is_sb=False):
         slot_to = max(float(TIMEOUT) + 2.5, 6.0)
 
 
-        with ThreadPoolExecutor(max_workers=min(len(valid_map), 24)) as ex:
-
-
-            s_futs = [ex.submit(test_slot, slot) for slot in valid_map]
-
-
+        _ex_slots = ThreadPoolExecutor(max_workers=min(len(valid_map), 24))
+        try:
+            s_futs = [_ex_slots.submit(test_slot, slot) for slot in valid_map]
+            _slot_deadline = time.time() + max(float(slot_to) * 1.5 + 2.0, 8.0)
             for sf in s_futs:
-
-
-                if STOP_EVENT.is_set():
-
-
+                if STOP_EVENT.is_set() or time.time() > _slot_deadline:
                     break
-
-
+                _rem = max(0.05, min(float(slot_to), _slot_deadline - time.time()))
                 try:
-
-
-                    res = sf.result(timeout=slot_to)
-
-
+                    res = sf.result(timeout=_rem)
                     if res:
-
-
                         found_batch.append(res)
-
-
                 except Exception:
-
-
                     pass
-
-
+        finally:
+            try:
+                _ex_slots.shutdown(wait=False, cancel_futures=True)
+            except TypeError:
+                _ex_slots.shutdown(wait=False)
     except Exception: pass
 
 
@@ -3209,6 +3220,102 @@ def connect_vpn(uri, label):
 
 
 
+
+QUARANTINE_FILE = "server_quarantine.json"
+QUARANTINE_INTERVAL_SEC = 20 * 60
+QUARANTINE_MAX_AGE_SEC = 24 * 3600
+_QUARANTINE_LOCK = threading.Lock()
+
+def load_quarantine():
+    with _QUARANTINE_LOCK:
+        if not os.path.exists(QUARANTINE_FILE):
+            return {}
+        try:
+            with open(QUARANTINE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
+def save_quarantine(data):
+    with _QUARANTINE_LOCK:
+        try:
+            with open(QUARANTINE_FILE, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+def send_to_quarantine(row_line, uri):
+    base_uri = first(uri.split("#"), uri).strip()
+    if not base_uri:
+        return
+    q = load_quarantine()
+    now = time.time()
+    if base_uri not in q:
+        q[base_uri] = {
+            "row": row_line or base_uri,
+            "first_seen": now,
+            "last_check": 0.0,
+            "last_ok": None,
+            "checks": 0,
+            "fails": 1,
+        }
+        save_quarantine(q)
+        add_log(f"Карантин: узел помещён на 24ч ({base_uri[:45]}...)")
+
+def _restore_from_quarantine_to_best(row_line, base_uri):
+    try:
+        rows = [ln.strip() for ln in open("best_configs.txt", "r", encoding="utf-8") if ln.strip()] if os.path.exists("best_configs.txt") else []
+        existing = {first(x.split("#"), x) for x in rows}
+        if base_uri not in existing:
+            rows.append(row_line or base_uri)
+            with open("best_configs.txt", "w", encoding="utf-8") as f:
+                f.write("\n".join(rows))
+    except Exception:
+        pass
+
+def quarantine_loop():
+    while True:
+        time.sleep(QUARANTINE_INTERVAL_SEC)
+        q = load_quarantine()
+        if not q:
+            continue
+        now = time.time()
+        changed = False
+        restored_cnt = 0
+        expired_cnt = 0
+        for base_uri in list(q.keys()):
+            entry = q.get(base_uri) or {}
+            first_seen = float(entry.get("first_seen", now))
+            last_ok = entry.get("last_ok")
+            if last_ok is None and (now - first_seen) >= QUARANTINE_MAX_AGE_SEC:
+                q.pop(base_uri, None)
+                expired_cnt += 1
+                changed = True
+                continue
+            ok_ping = run_single_test(base_uri, False, False)
+            entry["last_check"] = now
+            entry["checks"] = int(entry.get("checks", 0)) + 1
+            if ok_ping is not None:
+                entry["last_ok"] = now
+                entry["fails"] = 0
+                _restore_from_quarantine_to_best(entry.get("row") or base_uri, base_uri)
+                q.pop(base_uri, None)
+                restored_cnt += 1
+                changed = True
+            else:
+                entry["fails"] = int(entry.get("fails", 0)) + 1
+                if last_ok is None and (now - first_seen) >= QUARANTINE_MAX_AGE_SEC:
+                    q.pop(base_uri, None)
+                    expired_cnt += 1
+                else:
+                    q[base_uri] = entry
+                changed = True
+        if changed:
+            save_quarantine(q)
+        if restored_cnt or expired_cnt:
+            add_log(f"Карантин: возвращено {restored_cnt}, удалено по истечении 24ч: {expired_cnt}")
+
 def failover_loop():
 
 
@@ -3297,11 +3404,10 @@ def failover_loop():
 
 
                 if dead_uri not in fav_bases:
-
-
+                    quarantined_rows = [ln for ln in rows if first(ln.split("#"), ln) == dead_uri]
+                    for q_row in quarantined_rows:
+                        send_to_quarantine(q_row, dead_uri)
                     rows = [ln for ln in rows if first(ln.split("#"), ln) != dead_uri]
-
-
                     with open("best_configs.txt", "w", encoding="utf-8") as f: f.write("\n".join(rows))
 
 
@@ -3901,36 +4007,19 @@ def manage_servers():
 
 
             max_p, min_s = CFG.get("max_ping", 0), float(CFG.get("min_speed", 0.0))
-
+            eff_max_p = max_p if max_p > 0 else 1800
 
             def ping_one(item):
-
-
                 idx, ln = item
-
-
                 base, sc, old_cc, _, _, _ = parse_row_info(ln)
-
-
                 ms = run_single_test(base, False, False)
-
-
                 if ms is None:
-
-
-                    time.sleep(0.25)
-
-
+                    time.sleep(0.15)
                     ms = run_single_test(base, False, False)
-
-
-                if ms is None or (max_p > 0 and ms > max_p):
-
-
+                if ms is None or ms > eff_max_p:
                     return (idx, None, None, None, ln if base in fav_bases else None)
-
-
-                raw_cc = run_single_test(base, False, True) if CFG.get("geoip", True) else old_cc
+                need_geo = CFG.get("geoip", True) and (not old_cc or old_cc in ("??", "UN"))
+                raw_cc = run_single_test(base, False, True) if need_geo else old_cc
                 norm_live = _norm_cc(raw_cc) if raw_cc and raw_cc != "UN" else ""
                 cc = norm_live or (_norm_cc(old_cc) if old_cc and old_cc not in ("??", "UN") else (raw_cc or old_cc))
                 if cc in BLOCKED_COUNTRIES and base not in fav_bases:
@@ -3950,7 +4039,7 @@ def manage_servers():
                 return (idx, base, sc, cc, ms)
 
 
-            with ThreadPoolExecutor(max_workers=4) as ex:
+            with ThreadPoolExecutor(max_workers=10) as ex:
 
 
                 for idx, base, sc, cc, ms in ex.map(ping_one, enumerate(all_rows)):
@@ -4025,13 +4114,19 @@ def manage_servers():
             new_rows = [res_ln for _, _, _, res_ln in scored_rows]
 
 
-            with open("best_configs.txt", "w", encoding="utf-8") as f: f.write("\n".join(new_rows))
-
-
-            add_log(f"Умная проверка: живых {len(new_rows)}, удалено {dead_cnt}")
-
-
-            print(f"\n{c}[+] Готово! Живых: {len(new_rows)} | Удалено: {dead_cnt}{RST}"); time.sleep(1.5)
+            min_keep = max(3, len(all_rows) // 5)
+            do_write = True
+            if len(all_rows) >= 10 and len(new_rows) < min_keep:
+                print(f"\n\033[93m[!] Подозрительно мало живых ({len(new_rows)} из {len(all_rows)}). Бэкап: best_configs.txt.bak_a\033[0m")
+                ans = ru2en(input(f"{c}Всё равно перезаписать список и удалить остальные ({dead_cnt})? (Y/N) > {RST}")).strip().upper()
+                do_write = (ans == "Y")
+                if not do_write:
+                    add_log(f"Умная проверка: список сохранён ({len(new_rows)}/{len(all_rows)} живых)")
+                    print(f"  {c}[*] Текущий best_configs.txt сохранён без изменений.{RST}"); time.sleep(1.2)
+            if do_write:
+                with open("best_configs.txt", "w", encoding="utf-8") as f: f.write("\n".join(new_rows))
+                add_log(f"Умная проверка: живых {len(new_rows)}, удалено {dead_cnt}")
+                print(f"\n{c}[+] Готово! Живых: {len(new_rows)} | Удалено: {dead_cnt}{RST}"); time.sleep(1.5)
 
 
         elif cmd.isdigit() and 1 <= int(cmd) <= len(all_rows):
@@ -4163,13 +4258,14 @@ def fetch_url(u_list):
     if isinstance(u_list, str): u_list = [u_list]
 
 
-    for u in u_list:
+    for _idx_u, u in enumerate(u_list):
+        _to = (2.5, 4) if _idx_u < len(u_list) - 1 else (4, 6)
 
 
         try:
 
 
-            with requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, proxies=get_px(), stream=True, timeout=(4, 6)) as r:
+            with requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, proxies=get_px(), stream=True, timeout=_to) as r:
 
 
                 if r.status_code != 200: continue
@@ -9531,6 +9627,7 @@ def make_shortcut():
 
 
 def finalize_results(work, all_sources, bl, append_existing=False, run_collected=None, auto_bg=False):
+    work = [x for x in (work or []) if x is not None]
 
 
     global SUB_MAP
@@ -9585,150 +9682,137 @@ def finalize_results(work, all_sources, bl, append_existing=False, run_collected
 
 
     by_cc = {}
-
-
-    if CFG["speed"] and work:
-
-
-        if not auto_bg: print(f"\n{c_col}{tr('s5')} ({len(work)})...{RST}")
-
-
-        scored, t_sp = list(), time.time()
-
-
-        try:
-
-
-            min_s = float(CFG.get("min_speed", 0.0))
-
-
-            for idx, (ms, cc, cfg) in enumerate(work, 1):
-
-
-                mbps = run_single_test(cfg, True, False)
-
-
-                if min_s > 0 and mbps < min_s:
-
-
-                    if not auto_bg: draw_bar(idx, len(work), f"| Skip {mbps}Mbps", t_sp)
-
-
-                    continue
-
-
-                tag = f"{cfg}_{mbps}Mbps"
-
-
-                scored.append((mbps, cc, tag))
-
-
-                if not auto_bg: sys.stdout.write(f"\r\033[K  {c_col}-> {tag.split('#').pop()}{RST}\n"); draw_bar(idx, len(work), "", t_sp)
-
-
-        except KeyboardInterrupt:
-
-
-            for ms, cc, cfg in work[len(scored):]: scored.append((0.0, cc, cfg))
-
-
-        scored.sort(key=lambda x: first(x, 0.0), reverse=True)
-
-
-        fin = list((c for _, _, c in scored))
-
-
-        for _, cc, c in scored:
-
-
-            if cc != "FAST": by_cc.setdefault(cc.lower(), list()).append(c)
-
-
-    else:
-
-
-        work.sort(key=lambda x: first(x, 9999))
-
-
-        fin = list((c for _, _, c in work))
-
-
-        for _, cc, c in work:
-
-
-            if cc != "FAST": by_cc.setdefault(cc.lower(), list()).append(c)
-
+    early_old = []
+    checked_old = []
+    work_bases = {first(cfg.split("#"), cfg) for _, _, cfg in work}
 
     if os.path.exists("best_configs.txt"):
-
-
         try:
-
-
             old_rows = [ln.strip() for ln in open("best_configs.txt", "r", encoding="utf-8") if ln.strip()]
-
-
             if old_rows:
-
-
                 Path(f"best_configs.bak_{time.strftime('%Y%m%d_%H%M%S')}.txt").write_text("\n".join(old_rows) + "\n", encoding="utf-8")
 
-
-            new_bases = {first(x.split("#"), x) for x in fin}
-
-
-            # Проверяем старые узлы только после формирования основных 4/5 новых, чтобы они не забивали слоты новым
-
-
             cutoff_idx = max(1, (len(old_rows) * 4) // 5) if old_rows else 0
-
-
             tail_old = old_rows[cutoff_idx:] if append_existing else old_rows
-
-
-            checked_old = []
-
-
-            seen_old = set(new_bases)
-
-
-            for ln in tail_old:
-
-
+            seen_old = set(work_bases)
+            _old_cands = []
+            for _order_i, ln in enumerate(tail_old):
                 b_uri = first(ln.split("#"), ln)
-
-
                 if not b_uri or b_uri in seen_old:
-
-
                     continue
-
-
                 seen_old.add(b_uri)
+                _old_cands.append((_order_i, b_uri, ln))
 
-
-                if run_single_test(b_uri, False, False) is not None:
-
-
-                    checked_old.append(ln)
-
+            if _old_cands:
+                if not auto_bg:
+                    print(f"\n{c_col}[4.5/5] Проверка старых серверов ({len(_old_cands)})...{RST}")
+                _alive_map = {}
+                _done_old = 0
+                _t_old = time.time()
+                _old_to = max(float(TIMEOUT) * 1.2 + 2.0, 5.0)
+                _ex_old = ThreadPoolExecutor(max_workers=32)
+                try:
+                    _fut_map = {_ex_old.submit(run_single_test, b_uri, False, False): (_order_i, b_uri, ln) for _order_i, b_uri, ln in _old_cands}
+                    for _fut in as_completed(_fut_map, timeout=max(_old_to * 2.0, 20.0)):
+                        _oi, _bu, _rln = _fut_map[_fut]
+                        _done_old += 1
+                        try:
+                            if _fut.result(timeout=_old_to) is not None:
+                                _alive_map[_oi] = _rln
+                        except Exception:
+                            pass
+                        if not auto_bg:
+                            draw_bar(_done_old, len(_old_cands), f"Alive: {len(_alive_map)}", _t_old)
+                except Exception:
+                    pass
+                finally:
+                    try:
+                        _ex_old.shutdown(wait=False, cancel_futures=True)
+                    except TypeError:
+                        _ex_old.shutdown(wait=False)
+                for _oi in sorted(_alive_map.keys()):
+                    rln = _alive_map[_oi]
+                    checked_old.append(rln)
+                    work.append((9500 + _oi, "FAST", rln))
 
             if append_existing:
-
-
                 early_old = [x for x in old_rows[:cutoff_idx] if first(x.split("#"), x) not in seen_old]
+        except Exception:
+            pass
 
+    if work:
+        if not auto_bg:
+            print(f"\n{c_col}[4.7/5] Замер пинга узлов ({len(work or [])})...{RST}")
+        _ping_to = min(max(float(TIMEOUT), 0.8), 3.0)
+        _t_pg = time.time()
+        _done_pg = 0
+        _ping_map = {}
+        _ex_pg = ThreadPoolExecutor(max_workers=min(24, max(4, len(work or []))))
+        try:
+            _pg_futs = {_ex_pg.submit(tcp_ping_node, cfg, _ping_to): idx for idx, (_, _, cfg) in enumerate(work)}
+            for _pf in as_completed(_pg_futs, timeout=max(_ping_to * 3.0, 10.0)):
+                _p_idx = _pg_futs[_pf]
+                _done_pg += 1
+                try:
+                    _p_val = _pf.result(timeout=_ping_to)
+                    if _p_val is not None:
+                        _ping_map[_p_idx] = _p_val
+                except Exception:
+                    pass
+                if not auto_bg:
+                    draw_bar(_done_pg, len(work or []), f"Pinged: {len(_ping_map)}", _t_pg)
+        except Exception:
+            pass
+        finally:
+            try:
+                _ex_pg.shutdown(wait=False, cancel_futures=True)
+            except TypeError:
+                _ex_pg.shutdown(wait=False)
+        for _i, (_old_ms, _cc, _cfg) in enumerate(work):
+            if _i in _ping_map:
+                _new_ms = _ping_map[_i]
+                work[_i] = (_new_ms, _cc, _replace_tag_ms(_cfg, _new_ms))
 
-                fin = fin + early_old + checked_old
+    if CFG["speed"] and work:
+        if not auto_bg: print(f"\n{c_col}{tr('s5')} ({len(work or [])})...{RST}")
+        scored, t_sp = list(), time.time()
+        try:
+            min_s = float(CFG.get("min_speed", 0.0))
+            for idx, (ms, cc, cfg) in enumerate(work, 1):
+                _sp_to = max(float(TIMEOUT) * 3.0 + 4.0, 10.0)
+                _ex_sp = ThreadPoolExecutor(max_workers=1)
+                try:
+                    _f_sp = _ex_sp.submit(run_single_test, cfg, True, False)
+                    mbps = _f_sp.result(timeout=_sp_to)
+                except Exception:
+                    mbps = 0.0
+                finally:
+                    try:
+                        _ex_sp.shutdown(wait=False, cancel_futures=True)
+                    except TypeError:
+                        _ex_sp.shutdown(wait=False)
+                if mbps is None:
+                    mbps = 0.0
+                if min_s > 0 and mbps < min_s:
+                    if not auto_bg: draw_bar(idx, len(work or []), f"| Skip {mbps}Mbps", t_sp)
+                    continue
+                tag = f"{cfg}_{mbps}Mbps"
+                scored.append((mbps, cc, tag))
+                if not auto_bg: sys.stdout.write(f"\r\033[K  {c_col}-> {tag.split('#').pop()}{RST}\n"); draw_bar(idx, len(work or []), "", t_sp)
+        except KeyboardInterrupt:
+            for ms, cc, cfg in work[len(scored):]: scored.append((0.0, cc, cfg))
+        scored.sort(key=lambda x: first(x, 0.0), reverse=True)
+        fin = list((c for _, _, c in scored))
+        for _, cc, c in scored:
+            if cc != "FAST": by_cc.setdefault(cc.lower(), list()).append(c)
+    else:
+        work.sort(key=lambda x: first(x, 9999))
+        fin = list((c for _, _, c in work))
+        for _, cc, c in work:
+            if cc != "FAST": by_cc.setdefault(cc.lower(), list()).append(c)
 
-
-            else:
-
-
-                fin = fin + checked_old
-
-
-        except Exception: pass
+    if early_old:
+        fin = fin + early_old
 
 
     favs = load_favs()
@@ -9788,7 +9872,7 @@ def finalize_results(work, all_sources, bl, append_existing=False, run_collected
     s_port = CFG.get("sub_port", 18080)
 
 
-    top_spd = fin.__getitem__(0).split("_").pop() if fin and "Mbps" in fin.__getitem__(0) else "-"
+    top_spd = f"{max([float(m) for _s in (fin or []) for m in re.findall(r'([0-9]+(?:\.[0-9]+)?)Mbps', _s)], default=0.0):.1f}Mbps" if any("Mbps" in _s for _s in (fin or [])) else "-"
 
 
     top_ccs = ", ".join(k.upper() for k in list(by_cc.keys())[:4]) or "MIX"
@@ -9842,7 +9926,8 @@ def execute_batch_pool(alive, b_workers, b_size, silent=False):
     t4_tm, c_col, unit_lbl = time.time(), CFG["color"], tr("unit")
 
 
-    with ThreadPoolExecutor(max_workers=b_workers) as ex:
+    ex = ThreadPoolExecutor(max_workers=b_workers)
+    try:
 
 
         futs = {ex.submit(run_batch_group, b, is_sb): len(b) for b, is_sb in batches}
@@ -9873,7 +9958,7 @@ def execute_batch_pool(alive, b_workers, b_size, silent=False):
                         with LOCK:
     
     
-                            if FOUND_COUNT >= CFG["limit"]: STOP_EVENT.set(); break
+                            if FOUND_COUNT >= max(int(CFG.get("limit") or 0), 250): STOP_EVENT.set(); break
     
     
                             FOUND_COUNT += 1; SRC_STATS[src] = SRC_STATS.get(src, 0) + 1
@@ -9909,36 +9994,50 @@ def execute_batch_pool(alive, b_workers, b_size, silent=False):
         except TimeoutError:
             for pending_f in futs:
                 if not pending_f.done(): pending_f.cancel()
-    return work
-
-
-
-
+    finally:
+        try:
+            for _pf in futs:
+                if not _pf.done():
+                    _pf.cancel()
+        except Exception:
+            pass
+        try:
+            ex.shutdown(wait=False, cancel_futures=True)
+        except TypeError:
+            ex.shutdown(wait=False)
+        try:
+            sys.stdout.flush()
+        except KeyboardInterrupt:
+            sys.stdout.flush()
+        except Exception:
+            pass
 
 def run_tcp_filter(filtered, t_tcp, silent=False):
-
-
     alive, done = list(), 0
-
-
-    with ThreadPoolExecutor(max_workers=TCP_WORKERS) as ex:
-
-
-        for f in as_completed([ex.submit(tcp_ok, item) for item in filtered]):
-
-
-            done += 1; r = f.result()
-
-
-            if r: alive.append(r)
-
-
-            if not silent and (done % 300 == 0 or done == len(filtered)): draw_bar(done, len(filtered), f"| OK: {len(alive)}", t_tcp)
-
-
+    if not filtered:
+        return alive
+    _w = min(TCP_WORKERS, max(1, len(filtered)))
+    _ex_tcp = ThreadPoolExecutor(max_workers=_w)
+    try:
+        futs = [_ex_tcp.submit(tcp_ok, item) for item in filtered]
+        for f in as_completed(futs):
+            if STOP_EVENT.is_set():
+                break
+            done += 1
+            try:
+                r = f.result(timeout=6.0)
+            except Exception:
+                r = None
+            if r:
+                alive.append(r)
+            if not silent and (done % 300 == 0 or done == len(filtered)):
+                draw_bar(done, len(filtered), f"| OK: {len(alive)}", t_tcp)
+    finally:
+        try:
+            _ex_tcp.shutdown(wait=False, cancel_futures=True)
+        except TypeError:
+            _ex_tcp.shutdown(wait=False)
     return alive
-
-
 def run_clipboard_scan():
 
 
@@ -10059,7 +10158,7 @@ def run_clipboard_scan():
         if CFG.get("strict_ip", True): _, REAL_HOME_IP, _ = fetch_trace_info(None, 5.0, False)
 
 
-        b_workers, b_size, PROC_FLAGS = (2, 20, 0x00004000) if CFG["mode"] == 1 else ((4, 25, 0) if CFG["mode"] == 2 else (6, 25, 0))
+        b_workers, b_size, PROC_FLAGS = (6, 12, 0x00004000) if CFG["mode"] == 1 else ((10, 14, 0) if CFG["mode"] == 2 else (12, 14, 0))
 
 
         filtered = smart_prefilter([("clip", u) for u in found])
@@ -10077,16 +10176,24 @@ def run_clipboard_scan():
         print(f"{c_col}[2/2] Турбо-проверка ({len(alive)})...{RST}")
 
 
-        work = execute_batch_pool(alive, b_workers, b_size)
-
-
+        work = []
+        work = execute_batch_pool(alive, b_workers, b_size, silent=auto_bg) or []
+        try:
+            if len(alive) <= 500:
+                _ok_uris = set()
+                for _item in (work or []):
+                    if isinstance(_item, str):
+                        _ok_uris.add(_item)
+                    elif isinstance(_item, (list, tuple)) and len(_item) >= 2:
+                        _ok_uris.add(_item[1] if isinstance(_item[1], str) and "://" in _item[1] else _item[0])
+                for _src, _uri in alive:
+                    if len(alive) <= 250:
+                        _update_node_liveness(_uri, _uri in _ok_uris)
+        except Exception:
+            pass
     except KeyboardInterrupt:
-
-
-        STOP_EVENT.set(); time.sleep(0.2); print(f"\n{c_col}[!] Стоп. Найдено: {len(work)}{RST}")
-
-
-        if not work: return
+        STOP_EVENT.set(); time.sleep(0.1); _w = work or []; print(f"\n{c_col}[!] Стоп. Найдено: {len(_w)}{RST}")
+        if not _w: return
 
 
     finally: SCAN_BUSY = False
@@ -10149,10 +10256,10 @@ def run_scan(from_cache=False, auto_bg=False):
         if CFG.get("strict_ip", True): _, REAL_HOME_IP, _ = fetch_trace_info(None, 5.0, False)
 
 
-        b_workers, b_size, PROC_FLAGS = (2, 20, 0x00004000) if CFG["mode"] == 1 else ((4, 25, 0) if CFG["mode"] == 2 else (6, 25, 0))
+        b_workers, b_size, PROC_FLAGS = (6, 12, 0x00004000) if CFG["mode"] == 1 else ((10, 14, 0) if CFG["mode"] == 2 else (12, 14, 0))
 
 
-        cap = CFG.get("batch_cap", 3500)
+        cap = CFG.get("batch_cap", 5000)
 
 
         if from_cache:
@@ -10249,7 +10356,7 @@ def run_scan(from_cache=False, auto_bg=False):
                         repos_dict[full_n] = {"owner": {"login": o_n}, "name": r_n, "default_branch": "main", "full_name": full_n}
 
 
-                q_cap_list = list(q_list)[:10] if q_list else []
+                _q_pool = list(q_list) if q_list else []; random.shuffle(_q_pool); q_cap_list = _q_pool[:10]
                 target_cnt, per_q = CFG.get("repos", 40) + len(repos_dict), max(15, min(100, (CFG.get("repos", 40) // max(1, len(q_cap_list))) + 10))
                 for q_str in q_cap_list:
                     if len(repos_dict) >= target_cnt or (time.time() - t1) > 8.0: break
@@ -10406,7 +10513,7 @@ def run_scan(from_cache=False, auto_bg=False):
                     continue
                 if src in prio_tags or (CFG.get("wl_mode", 0) == 1 and is_whitelist_sni(uri)) or _ok_c > 0:
                     prio.append((src, uri))
-                elif src_cap.get(src, 0) < 250:
+                elif src_cap.get(src, 0) < 800:
                     mid_rest.append((src, uri))
                     src_cap[src] = src_cap.get(src, 0) + 1
                 else:
@@ -10430,7 +10537,8 @@ def run_scan(from_cache=False, auto_bg=False):
                     elif isinstance(_item, (list, tuple)) and len(_item) >= 2:
                         _ok_uris.add(_item[1] if isinstance(_item[1], str) and "://" in _item[1] else _item[0])
             for _src, _uri in alive:
-                _update_node_liveness(_uri, _uri in _ok_uris)
+                if len(alive) <= 250:
+                    _update_node_liveness(_uri, _uri in _ok_uris)
         except Exception:
             pass
 
@@ -10438,7 +10546,7 @@ def run_scan(from_cache=False, auto_bg=False):
     except KeyboardInterrupt:
 
 
-        STOP_EVENT.set(); time.sleep(0.2); print(f"\n{c_col}[!] Стоп. Найдено: {len(work)}{RST}")
+        STOP_EVENT.set(); time.sleep(0.2); print(f"\n{c_col}[!] Стоп. Найдено: {len(work or [])}{RST}")
 
 
         if not work: return
@@ -20073,7 +20181,7 @@ threading.Thread(target=auto_connect_on_boot, daemon=True).start()
 if "--tray" in sys.argv: threading.Thread(target=lambda: (time.sleep(0.6), minimize_to_tray()), daemon=True).start()
 
 
-threading.Thread(target=failover_loop, daemon=True).start(); threading.Thread(target=auto_heal_loop, daemon=True).start()
+threading.Thread(target=failover_loop, daemon=True).start(); threading.Thread(target=quarantine_loop, daemon=True).start(); threading.Thread(target=auto_heal_loop, daemon=True).start()
 
 
 try: show_menu()
