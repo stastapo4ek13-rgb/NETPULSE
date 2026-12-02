@@ -9814,26 +9814,34 @@ def finalize_results(work, all_sources, bl, append_existing=False, run_collected
     if early_old:
         fin = fin + early_old
 
-
     favs = load_favs()
-
-
     if favs:
-
-
         fav_bases = {first(x.split("#"), x) for x in favs}
-
-
         fin = favs + [x for x in fin if first(x.split("#"), x) not in fav_bases]
 
+    if fin:
+        _seen_fin = set()
+        _uniq_fin = []
+        for _item in fin:
+            _b = first(_item.split("#"), _item).strip()
+            if _b and _b not in _seen_fin:
+                _seen_fin.add(_b)
+                _uniq_fin.append(_item)
+        fin = _uniq_fin
+
+    # Пересобираем by_cc по итоговому уникальному списку fin
+    by_cc = {}
+    for _c in (fin or []):
+        _, _sc, _cc, _, _, _ = parse_row_info(_c)
+        if _cc and _cc.upper() not in ("FAST", "IMP", "UNK", ""):
+            by_cc.setdefault(_cc.split("+")[0].lower(), list()).append(_c)
 
     if fin:
-
-
-        with open("best_configs.txt", "w", encoding="utf-8") as f: f.write("\n".join(fin))
-
-
-        add_log(f"{'Авто-поиск' if auto_bg else 'Поиск'} завершён: {len(fin)} серверов")
+        with open("best_configs.txt", "w", encoding="utf-8") as f:
+            f.write("\n".join(fin) + "\n")
+        _fc = globals().get("FOUND_COUNT")
+        _fc_part = f" (потоковых срабатываний [4/5]: {_fc})" if _fc is not None else ""
+        add_log(f"{'Авто-поиск' if auto_bg else 'Поиск'} завершён: {len(fin)} серверов{_fc_part}")
 
 
     c_yaml, sb_json = build_clash_sub(fin), build_sb_sub(fin)
@@ -10011,6 +10019,7 @@ def execute_batch_pool(alive, b_workers, b_size, silent=False):
             sys.stdout.flush()
         except Exception:
             pass
+    return work
 
 def run_tcp_filter(filtered, t_tcp, silent=False):
     alive, done = list(), 0
