@@ -512,7 +512,7 @@ def find_cores():
         if not os.path.exists(root): continue
 
 
-        for dp, _, fn in os.walk(root):
+        for dp, dirs, fn in os.walk(root):
 
 
             if not x_ok and "xray.exe" in fn: CFG["xray"] = os.path.join(dp, "xray.exe"); x_ok = True
@@ -524,7 +524,7 @@ def find_cores():
             if x_ok and s_ok: break
 
 
-            if dp.count(os.sep) - root.count(os.sep) > 3: del _[:]
+            if dp.count(os.sep) - root.count(os.sep) >= 3: dirs[:] = []
 
 
     save_cfg()
@@ -1115,7 +1115,7 @@ def get_files(repo):
             for p, ctype in re.findall(r'"path":"([^"]+)","contentType":"(file|directory)"', hr.text):
 
 
-                if ctype == "directory" and len(dirs) < 4:
+                if ctype == "directory" and len(dirs) < 8:
 
 
                     dirs.append(p)
@@ -2116,6 +2116,44 @@ def lookup_ip_cc(ip, px=None):
 
 
 
+
+IP_TYPE_CACHE, IP_TYPE_LOCK = {}, threading.Lock()
+_DC_HINTS = (
+    "datacenter", "data center", "hosting", "host", "cloud", "server", "vps",
+    "dedicated", "colocation", "hetzner", "ovh", "digitalocean", "amazon",
+    "aws", "google cloud", "microsoft azure", "vultr", "linode", "contabo",
+    "choopa", "m247", "scaleway", "leaseweb", "cogent", "psychz", "rackspace",
+    "oracle cloud", "alibaba cloud", "tencent cloud", "ionos", "kamatera"
+)
+
+def classify_ip_type(ip: str, px=None) -> str:
+    ip_s = (ip or "").strip()
+    if not ip_s or ("." not in ip_s and ":" not in ip_s):
+        return "UNK"
+    with IP_TYPE_LOCK:
+        if ip_s in IP_TYPE_CACHE:
+            return IP_TYPE_CACHE[ip_s]
+    kind = "UNK"
+    sess = requests.Session()
+    sess.trust_env = False
+    for url, keys in (
+        (f"http://ip-api.com/json/{ip_s}", ("isp", "org", "as")),
+        (f"https://ipwho.is/{ip_s}", ("org", "isp")),
+    ):
+        try:
+            r = sess.get(url, proxies=px, headers={"User-Agent": "curl/8.0"}, timeout=3.0)
+            if r.status_code == 200:
+                data = r.json()
+                blob = " ".join(str(data.get(k) or "") for k in keys).lower().strip()
+                if blob:
+                    kind = "DC" if any(h in blob for h in _DC_HINTS) else "RES"
+                    break
+        except Exception:
+            continue
+    with IP_TYPE_LOCK:
+        IP_TYPE_CACHE[ip_s] = kind
+    return kind
+
 def fetch_trace_info(px=None, tout=TIMEOUT, need_cc=True):
 
 
@@ -2244,7 +2282,7 @@ def probe_local_port(port, speed_mode=False, cc_mode=False):
                 dl += len(ch)
 
 
-                if dl >= 5242880 or (time.time() - t0) > 8: break
+                if dl >= 1572864 or (time.time() - t0) > 4.0: break
 
 
         return round((dl * 8) / (max(time.time() - t0, 0.01) * 1000000), 1)
@@ -2577,13 +2615,21 @@ def run_batch_group(items, is_sb=False):
                 if need_trace:
 
 
-                    tr_cc, tr_ip, _ = fetch_trace_info({"http": f"http://127.0.0.1:{pt}", "https": f"http://127.0.0.1:{pt}"}, TIMEOUT, need_geo)
+                    _px_slot = {"http": f"http://127.0.0.1:{pt}", "https": f"http://127.0.0.1:{pt}"}
+                    tr_cc, tr_ip, _ = fetch_trace_info(_px_slot, TIMEOUT, need_geo)
 
 
                     if (strict and (not tr_ip or tr_ip == REAL_HOME_IP)) or tr_cc in BLOCKED_COUNTRIES or (CFG["countries"] and tr_cc not in CFG["countries"]): return None
 
 
                     if need_geo: cc = tr_cc
+                    if tr_ip and "classify_ip_type" in globals():
+                        try:
+                            _k = classify_ip_type(tr_ip, _px_slot)
+                            if _k in ("DC", "RES") and f"_{cc}_{_k}" not in uri:
+                                cc = f"{cc}_{_k}"
+                        except Exception:
+                            pass
 
 
             max_p = CFG.get("max_ping", 0)
@@ -2759,9 +2805,7 @@ def switch_next_vpn():
 
 
 def minimize_to_tray():
-
-
-    global TRAY_HIDDEN
+    global TRAY_HIDDEN, TRAY_HWND, TRAY_HWND, TRAY_HWND
 
 
     u32, k32, s32 = ctypes.windll.user32, ctypes.windll.kernel32, ctypes.windll.shell32
@@ -2800,7 +2844,6 @@ def minimize_to_tray():
         s32.Shell_NotifyIconW(2, ctypes.byref(nid))
 
 
-        global TRAY_HWND
 
 
         TRAY_HIDDEN, TRAY_HWND = False, None
@@ -2899,7 +2942,6 @@ def minimize_to_tray():
     u32.RegisterClassW(ctypes.byref(wc))
 
 
-    global TRAY_HWND
 
 
     hwnd_msg = TRAY_HWND = u32.CreateWindowExW(0, cls_name, "NetPulseTray", 0, 0, 0, 0, 0, 0, 0, hinst, None)
@@ -3130,7 +3172,8 @@ def connect_vpn(uri, label):
                     ACTIVE_CC, ACTIVE_IP = cc_r, ip_r
 
 
-                    add_log(f"Подключено: {ACTIVE_NAME} [{cc_r} • {ip_r}]")
+                    _ip_kind = classify_ip_type(ip_r, None if CFG.get("tun", False) else {"http": f"http://127.0.0.1:{port}", "https": f"http://127.0.0.1:{port}"})
+                    add_log(f"Подключено: {ACTIVE_NAME} [{cc_r} • {_ip_kind} • {ip_r}]")
 
 
                 threading.Thread(target=_bg_ip_sb, daemon=True).start(); return True
@@ -3202,7 +3245,8 @@ def connect_vpn(uri, label):
                 ACTIVE_CC, ACTIVE_IP = cc_r, ip_r
 
 
-                add_log(f"Подключено: {ACTIVE_NAME} [{cc_r} • {ip_r}]")
+                _ip_kind = classify_ip_type(ip_r, {"http": f"http://127.0.0.1:{port}", "https": f"http://127.0.0.1:{port}"})
+                add_log(f"Подключено: {ACTIVE_NAME} [{cc_r} • {_ip_kind} • {ip_r}]")
 
 
             threading.Thread(target=_bg_ip_xr, daemon=True).start(); return True
@@ -3807,6 +3851,119 @@ def manage_sources():
 
 
 
+
+_IP_TYPE_FILE = Path(__file__).resolve().parent / "netpulse_ip_types.json"
+
+def _load_ip_type_cache():
+    if "IP_TYPE_CACHE" not in globals() or "IP_TYPE_LOCK" not in globals():
+        return
+    try:
+        if _IP_TYPE_FILE.exists():
+            import json
+            raw = json.loads(_IP_TYPE_FILE.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                with IP_TYPE_LOCK:
+                    for k, v in raw.items():
+                        ks = str(k or "").strip()
+                        vs = str(v or "").upper().strip()
+                        if ks and vs in ("DC", "RES", "UNK") and ks not in IP_TYPE_CACHE:
+                            IP_TYPE_CACHE[ks] = vs
+    except Exception:
+        pass
+
+def _save_ip_type_cache():
+    if "IP_TYPE_CACHE" not in globals() or "IP_TYPE_LOCK" not in globals():
+        return
+    try:
+        import json
+        with IP_TYPE_LOCK:
+            snap = dict(IP_TYPE_CACHE)
+        _IP_TYPE_FILE.write_text(json.dumps(snap, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+def _row_ip_kind_label(ln: str) -> str:
+    if not ln:
+        return ""
+    if "_load_ip_type_cache" in globals():
+        try:
+            _load_ip_type_cache()
+        except Exception:
+            pass
+    frag = ln.split("#", 1)[1].upper() if "#" in ln else ""
+    frag_tokens = {t for t in re.split(r"[^A-Z0-9]+", frag) if t}
+    for kind in ("DC", "RES"):
+        if kind in frag_tokens:
+            return kind
+    try:
+        _, _, cc_parsed, _, _, tag_parsed = parse_row_info(ln)
+    except Exception:
+        cc_parsed, tag_parsed = "", ""
+    for kind in ("DC", "RES"):
+        if kind in {t for t in re.split(r"[^A-Z0-9]+", (cc_parsed or "").upper()) if t}:
+            return kind
+        if kind in {t for t in re.split(r"[^A-Z0-9]+", (tag_parsed or "").upper()) if t}:
+            return kind
+    if "IP_TYPE_CACHE" in globals() and "IP_TYPE_LOCK" in globals():
+        candidates = []
+        try:
+            if "get_hp" in globals():
+                _, h_val, _ = get_hp(ln)
+                if h_val:
+                    candidates.append(str(h_val).strip())
+        except Exception:
+            pass
+        candidates.extend(re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", ln))
+        try:
+            with IP_TYPE_LOCK:
+                for cand in candidates:
+                    val = IP_TYPE_CACHE.get(cand)
+                    if val in ("DC", "RES"):
+                        return val
+        except Exception:
+            pass
+    return ""
+def _row_matches_ip_kind(ln: str, want_kind: str) -> bool:
+    w = (want_kind or "").upper().strip()
+    if w not in ("DC", "RES"):
+        return True
+    if not ln:
+        return False
+
+    frag = ln.split("#", 1)[1].upper() if "#" in ln else ""
+    frag_tokens = {t for t in re.split(r"[^A-Z0-9]+", frag) if t}
+    if w in frag_tokens:
+        return True
+
+    try:
+        _, _, cc_parsed, _, _, tag_parsed = parse_row_info(ln)
+    except Exception:
+        cc_parsed, tag_parsed = "", ""
+
+    cc_tokens = {t for t in re.split(r"[^A-Z0-9]+", (cc_parsed or "").upper()) if t}
+    tag_tokens = {t for t in re.split(r"[^A-Z0-9]+", (tag_parsed or "").upper()) if t}
+    if w in cc_tokens or w in tag_tokens:
+        return True
+
+    if "IP_TYPE_CACHE" in globals() and "IP_TYPE_LOCK" in globals():
+        host_s = ""
+        try:
+            if "get_hp" in globals():
+                _, h_val, _ = get_hp(ln)
+                host_s = (h_val or "").strip()
+        except Exception:
+            host_s = ""
+        if host_s:
+            try:
+                with IP_TYPE_LOCK:
+                    if IP_TYPE_CACHE.get(host_s) == w:
+                        return True
+            except Exception:
+                pass
+
+    return False
+
+
 def manage_servers():
 
 
@@ -3825,6 +3982,8 @@ def manage_servers():
         favs = load_favs(); fav_bases = {first(x.split("#"), x) for x in favs}
 
 
+        _base_c = locals().get("c") or CFG.get("color", "\033[96m")
+        _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(_base_c) if "_get_visual_colors" in globals() else (_base_c, _base_c, _base_c, "auto")
         indexed = list(enumerate(all_rows, 1))
 
 
@@ -3834,7 +3993,8 @@ def manage_servers():
             if flt == "★": indexed = [(i, ln) for i, ln in indexed if first(ln.split("#"), ln) in fav_bases]
 
 
-            else: indexed = [(i, ln) for i, ln in indexed if (len(flt) == 2 and flt.isalpha() and (_norm_cc(parse_row_info(ln)[2].split('+')[0]) or parse_row_info(ln)[2].split('+')[0].upper()) == (_norm_cc(flt) or flt)) or ((len(flt) != 2 or not flt.isalpha()) and flt in ln.upper())]
+            elif flt in ("DC", "RES"): indexed = [(i, ln) for i, ln in indexed if _row_matches_ip_kind(ln, flt)]
+        else: indexed = [(i, ln) for i, ln in indexed if (len(flt) == 2 and flt.isalpha() and (_norm_cc(parse_row_info(ln)[2].split('+')[0]) or parse_row_info(ln)[2].split('+')[0].upper()) == (_norm_cc(flt) or flt)) or ((len(flt) != 2 or not flt.isalpha()) and flt in ln.upper())]
 
 
         tot_p = max(1, (len(indexed) + per_page - 1) // per_page)
@@ -3858,13 +4018,13 @@ def manage_servers():
         fo_c = "\033[92m" if CFG.get("failover", True) else "\033[91m"
 
 
-        r1 = f"{style_txt('SERVER MANAGER')}{RST}{c} │ {t_mode} │ Стр.{page + 1}/{tot_p} (\x1b[96m{len(indexed)}/{len(all_rows)}\x1b[0m{c}){flt_tag}"
+        r1 = f"{_txt_c}{style_txt('SERVER MANAGER')}{RST}{_ui_c} │ {_txt_c}{t_mode}{RST}{_ui_c} │ Стр.{page + 1}/{tot_p} (\x1b[96m{len(indexed)}/{len(all_rows)}\x1b[0m{_ui_c}){flt_tag}"
 
 
-        r2 = f"Failover: {fo_c}{tr('on') if CFG.get('failover', True) else tr('off')}\x1b[0m{c} │ Избр: \x1b[93m★{len(favs)}\x1b[0m{c} │ VPN: {vpn_c}{(ACTIVE_NAME if ACTIVE_NAME else 'OFF')[:30]}\x1b[0m"
+        r2 = f"{_txt_c}Failover:{RST} {fo_c}{tr('on') if CFG.get('failover', True) else tr('off')}\x1b[0m{_ui_c} │ {_txt_c}Избр:{RST} \x1b[93m★{len(favs)}\x1b[0m{_ui_c} │ {_txt_c}VPN:{RST} {vpn_c}{(ACTIVE_NAME if ACTIVE_NAME else 'OFF')[:30]}\x1b[0m"
 
 
-        print(f"{c}╔{'═' * 72}╗{RST}\n{box_row(r1, c)}\n{c}╟{'─' * 72}╢{RST}\n{box_row(r2, c)}\n{c}╚{'═' * 72}╝{RST}")
+        print(f"{_ui_c}╔{'═' * 72}╗{RST}\n{box_row(r1, _ui_c)}\n{_ui_c}╟{'─' * 72}╢{RST}\n{box_row(r2, _ui_c)}\n{_ui_c}╚{'═' * 72}╝{RST}")
 
 
         if not chunk: print("  Список пуст (или нет совпадений по фильтру — нажмите [C] для сброса).")
@@ -3873,7 +4033,7 @@ def manage_servers():
         else:
 
 
-            print(f"  {c}{'#':<4} {'PROTO':<8} {'CC':<8} {'PING':<8} {'SPEED':<10} {'HOST'}{RST}\n  {DIM}{'─' * 68}{RST}")
+            print(f"  {_ui_c}{'#':<4} {_txt_c}{'PROTO':<8} {'CC':<8} {'PING':<8} {_ui_c}{'SPEED':<10} {_txt_c}{'HOST'}{RST}\n  {_ui_c}{'─' * 68}{RST}")
 
 
             for i, ln in chunk:
@@ -3888,10 +4048,12 @@ def manage_servers():
                 cc_c = "\033[92m" if "+WL" in cc else "\033[97m"
 
 
-                print(f"  {c}{i:<4}{RST} {sc_c}{sc:<8}{RST} {cc_c}{cc:<8}{RST} {fmt_ping(ms)} {fmt_spd(spd)} {c}{'★ ' if base in fav_bases else ''}{RST}{str(h)[:24]}{c}{' *' if ACTIVE_NAME and f'#{i} ' in ACTIVE_NAME else ''}{RST}")
+                _kind_v = _row_ip_kind_label(ln)
+                _kind_tag = f"\033[93m[DC]\033[0m" if _kind_v == "DC" else (f"\033[92m[RES]\033[0m" if _kind_v == "RES" else "\033[2m[ - ]\033[0m")
+                print(f"  {_ui_c}{i:<4}{RST} {sc_c}{sc:<8}{RST} {cc_c}{cc:<8}{RST} {_kind_tag} {fmt_ping(ms)} {fmt_spd(spd)} {_ui_c}{'★ ' if base in fav_bases else ''}{RST}{_txt_c}{str(h)[:22]}{RST}{_ui_c}{' *' if ACTIVE_NAME and f'#{i} ' in ACTIVE_NAME else ''}{RST}")
 
 
-        print(f"\n{c}Журнал трафика и событий (последние 6):{RST}")
+        print(f"\n{_txt_c}Журнал трафика и событий (последние 6):{RST}")
 
 
         with LOG_LOCK: snap = list(VPN_LOG[-6:])
@@ -3906,16 +4068,19 @@ def manage_servers():
             for lg in snap: print(f"  {DIM}{lg}{RST}")
 
 
-        c1 = f"\x1b[97m[N/P]\x1b[0m{c} Стр. │ \x1b[97m[Текст]\x1b[0m{c} Фильтр (NL/HY2/WL/★) │ \x1b[97m[C]\x1b[0m{c} Сброс"
+        if "_ui_c" not in locals() or "_txt_c" not in locals():
+            _base_c = locals().get("c") or CFG.get("color", "\033[96m")
+            _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(_base_c) if "_get_visual_colors" in globals() else (_base_c, _base_c, _base_c, "auto")
+        c1 = f"\x1b[97m[N/P]\x1b[0m{_txt_c} Стр. {_ui_c}│ \x1b[97m[Текст]\x1b[0m{_txt_c} Фильтр (NL/HY2/WL/DC/RES/★) {_ui_c}│ \x1b[97m[C]\x1b[0m{_txt_c} Сброс"
 
 
-        c2 = f"\x1b[97m[T]\x1b[0m{c} Proxy/TUN │ \x1b[97m[F]\x1b[0m{c} Failover │ \x1b[97m[I]\x1b[0m{c} Импорт │ \x1b[97m[E]\x1b[0m{c} Экспорт │ \x1b[92m[A]\x1b[0m{c} Тест БД"
+        c2 = f"\x1b[97m[T]\x1b[0m{_txt_c} Proxy/TUN {_ui_c}│ \x1b[97m[F]\x1b[0m{_txt_c} Failover {_ui_c}│ \x1b[97m[I]\x1b[0m{_txt_c} Импорт {_ui_c}│ \x1b[97m[E]\x1b[0m{_txt_c} Экспорт {_ui_c}│ \x1b[92m[A]\x1b[0m{_txt_c} Тест БД"
 
 
-        c3 = f"\x1b[97m[R]\x1b[0m{c} Обновить  │ \x1b[97m[W]\x1b[0m{c} Трей     │ \x1b[97m[L]\x1b[0m{c} Лог    │ \x1b[91m[D]\x1b[0m{c} Откл.   │ \x1b[97m[Enter]\x1b[0m{c} Меню"
+        c3 = f"\x1b[97m[R]\x1b[0m{_txt_c} Обновить  {_ui_c}│ \x1b[97m[W]\x1b[0m{_txt_c} Трей     {_ui_c}│ \x1b[97m[L]\x1b[0m{_txt_c} Лог    {_ui_c}│ \x1b[91m[D]\x1b[0m{_txt_c} Откл.   {_ui_c}│ \x1b[97m[Enter]\x1b[0m{_txt_c} Меню"
 
 
-        print(f"\n{c}╔{'═' * 72}╗{RST}\n{box_row(c1, c)}\n{box_row(c2, c)}\n{box_row(c3, c)}\n{c}╚{'═' * 72}╝{RST}")
+        print(f"\n{_ui_c}╔{'═' * 72}╗{RST}\n{box_row(c1, _ui_c)}\n{box_row(c2, _ui_c)}\n{box_row(c3, _ui_c)}\n{_ui_c}╚{'═' * 72}╝{RST}")
 
 
 
@@ -4039,7 +4204,7 @@ def manage_servers():
                 return (idx, base, sc, cc, ms)
 
 
-            with ThreadPoolExecutor(max_workers=10) as ex:
+            with ThreadPoolExecutor(max_workers=min(28, max(6, len(rows) if 'rows' in locals() else 16))) as ex:
 
 
                 for idx, base, sc, cc, ms in ex.map(ping_one, enumerate(all_rows)):
@@ -4061,9 +4226,9 @@ def manage_servers():
 
 
             if CFG.get("speed", True) and alive_tmp:
-
-
-                print(f"\n{c}[2/2] Замер скорости ({len(alive_tmp)} живых, 2 потока)...{RST}")
+                _ask_spd = input("  Замерять скорость? [y/N]: ").strip().lower() in ("y", "yes", "д", "да")
+                if _ask_spd:
+                        print(f"\n{c}[2/2] Замер скорости ({len(alive_tmp)} живых, 2 потока)...{RST}")
 
 
                 t_s, done_s = time.time(), 0
@@ -4661,6 +4826,8 @@ def _run_full_integrity(fp: str, raw: bytes, src: str):
 
 def integrity_check_ui(mode: str = None):
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
     os.system("cls" if os.name == "nt" else "clear")
     fp = os.path.abspath(__file__)
     raw = open(fp, "rb").read()
@@ -6462,7 +6629,6 @@ def _apply_safe_autopatch(patch_id: str, script_path: Path):
         desc = "Нормализация раскладки (ru2en) для подтверждений y/Н/д"
 
 
-        confirm = ru2en(confirm).strip().lower()
 
         needle = 'if confirm not in ("y", "yes", "д", "да", "н"):'
 
@@ -7009,6 +7175,8 @@ def dev_mode_ui():
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     while True:
@@ -9276,6 +9444,8 @@ def tutorial_ui(first_run=False):
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     steps = [
@@ -9429,6 +9599,8 @@ def audit_installed_vpns_ui():
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     os.system("cls" if os.name == "nt" else "clear")
@@ -9713,11 +9885,11 @@ def finalize_results(work, all_sources, bl, append_existing=False, run_collected
                 _ex_old = ThreadPoolExecutor(max_workers=32)
                 try:
                     _fut_map = {_ex_old.submit(run_single_test, b_uri, False, False): (_order_i, b_uri, ln) for _order_i, b_uri, ln in _old_cands}
-                    for _fut in as_completed(_fut_map, timeout=max(_old_to * 2.0, 20.0)):
+                    for _fut in as_completed(_fut_map):
                         _oi, _bu, _rln = _fut_map[_fut]
                         _done_old += 1
                         try:
-                            if _fut.result(timeout=_old_to) is not None:
+                            if _fut.result() is not None:
                                 _alive_map[_oi] = _rln
                         except Exception:
                             pass
@@ -9743,18 +9915,18 @@ def finalize_results(work, all_sources, bl, append_existing=False, run_collected
     if work:
         if not auto_bg:
             print(f"\n{c_col}[4.7/5] Замер пинга узлов ({len(work or [])})...{RST}")
-        _ping_to = min(max(float(TIMEOUT), 0.8), 3.0)
+        _ping_to = 15.0
         _t_pg = time.time()
         _done_pg = 0
         _ping_map = {}
         _ex_pg = ThreadPoolExecutor(max_workers=min(24, max(4, len(work or []))))
         try:
             _pg_futs = {_ex_pg.submit(tcp_ping_node, cfg, _ping_to): idx for idx, (_, _, cfg) in enumerate(work)}
-            for _pf in as_completed(_pg_futs, timeout=max(_ping_to * 3.0, 10.0)):
+            for _pf in as_completed(_pg_futs):
                 _p_idx = _pg_futs[_pf]
                 _done_pg += 1
                 try:
-                    _p_val = _pf.result(timeout=_ping_to)
+                    _p_val = _pf.result()
                     if _p_val is not None:
                         _ping_map[_p_idx] = _p_val
                 except Exception:
@@ -9776,29 +9948,38 @@ def finalize_results(work, all_sources, bl, append_existing=False, run_collected
     if CFG["speed"] and work:
         if not auto_bg: print(f"\n{c_col}{tr('s5')} ({len(work or [])})...{RST}")
         scored, t_sp = list(), time.time()
+        _sp_lock = threading.Lock()
+        _sp_done = 0
         try:
             min_s = float(CFG.get("min_speed", 0.0))
-            for idx, (ms, cc, cfg) in enumerate(work, 1):
-                _sp_to = max(float(TIMEOUT) * 3.0 + 4.0, 10.0)
-                _ex_sp = ThreadPoolExecutor(max_workers=1)
+            _sp_to = min(max(float(TIMEOUT) * 2.0 + 2.0, 4.0), 6.0)
+            def _test_sp_item(item):
+                _i, (_ms, _cc, _cfg) = item
                 try:
-                    _f_sp = _ex_sp.submit(run_single_test, cfg, True, False)
-                    mbps = _f_sp.result(timeout=_sp_to)
+                    _mb = run_single_test(_cfg, True, False)
                 except Exception:
-                    mbps = 0.0
-                finally:
+                    _mb = 0.0
+                return _i, _cc, _cfg, (0.0 if _mb is None else float(_mb))
+            _sp_w = min(12, max(4, len(work)))
+            with ThreadPoolExecutor(max_workers=_sp_w) as _pool_sp:
+                _futs_sp = [_pool_sp.submit(_test_sp_item, it) for it in enumerate(work, 1)]
+                for _fut_sp in as_completed(_futs_sp):
+                    if STOP_EVENT.is_set(): break
                     try:
-                        _ex_sp.shutdown(wait=False, cancel_futures=True)
-                    except TypeError:
-                        _ex_sp.shutdown(wait=False)
-                if mbps is None:
-                    mbps = 0.0
-                if min_s > 0 and mbps < min_s:
-                    if not auto_bg: draw_bar(idx, len(work or []), f"| Skip {mbps}Mbps", t_sp)
-                    continue
-                tag = f"{cfg}_{mbps}Mbps"
-                scored.append((mbps, cc, tag))
-                if not auto_bg: sys.stdout.write(f"\r\033[K  {c_col}-> {tag.split('#').pop()}{RST}\n"); draw_bar(idx, len(work or []), "", t_sp)
+                        _idx_r, _cc_r, _cfg_r, _mb_r = _fut_sp.result(timeout=_sp_to + 1.5)
+                    except Exception:
+                        _mb_r = 0.0; _cc_r = ""; _cfg_r = ""
+                    with _sp_lock:
+                        _sp_done += 1
+                        if min_s > 0 and _mb_r < min_s:
+                            if not auto_bg: draw_bar(_sp_done, len(work or []), f"| Skip {_mb_r}Mbps", t_sp)
+                            continue
+                        if _cfg_r:
+                            _tag_r = f"{_cfg_r}_{_mb_r}Mbps"
+                            scored.append((_mb_r, _cc_r, _tag_r))
+                            if not auto_bg:
+                                sys.stdout.write(f"\r\033[K  {c_col}-> {_tag_r.split('#').pop()}{RST}\n")
+                                draw_bar(_sp_done, len(work or []), "", t_sp)
         except KeyboardInterrupt:
             for ms, cc, cfg in work[len(scored):]: scored.append((0.0, cc, cfg))
         scored.sort(key=lambda x: first(x, 0.0), reverse=True)
@@ -9928,20 +10109,15 @@ def execute_batch_pool(alive, b_workers, b_size, silent=False):
         (sb_items if sc in ("hy2", "tuic") else xray_items).append((src, uri))
 
 
-    batches = [(xray_items[i:i + b_size], False) for i in range(0, len(xray_items), b_size)] + [(sb_items[i:i + 20], True) for i in range(0, len(sb_items), 20)]
-
-
+    _eff_xbs = max(int(b_size or 20), 22)
+    _eff_sbs = 16
+    batches = [(xray_items[i:i + _eff_xbs], False) for i in range(0, len(xray_items), _eff_xbs)] + [(sb_items[i:i + _eff_sbs], True) for i in range(0, len(sb_items), _eff_sbs)]
     t4_tm, c_col, unit_lbl = time.time(), CFG["color"], tr("unit")
-
-
-    ex = ThreadPoolExecutor(max_workers=b_workers)
+    _eff_bw = min(26, max(int(b_workers or 4), 14))
+    ex = ThreadPoolExecutor(max_workers=_eff_bw)
     try:
-
-
         futs = {ex.submit(run_batch_group, b, is_sb): len(b) for b, is_sb in batches}
-
-
-        batch_to = max(float(TIMEOUT) * 4.0 + 6.0, 15.0)
+        batch_to = min(max(float(TIMEOUT) * 2.5 + 3.0, 8.0), 12.0)
 
 
         try:
@@ -10238,7 +10414,10 @@ def run_scan(from_cache=False, auto_bg=False):
         else: return
 
 
-    SCAN_BUSY, CHECKED, FOUND_COUNT, SRC_STATS = True, 0, 0, {}; STOP_EVENT.clear(); c_col = CFG["color"]
+    SCAN_BUSY, CHECKED, FOUND_COUNT, SRC_STATS = True, 0, 0, {}; STOP_EVENT.clear(); _ui_c = CFG.get("color", "\033[96m")
+    _base_c = CFG.get("color", "\033[96m")
+    _ui_c, _txt_c, _bg_c, _s_k = _np_visual_palette(_base_c) if "_np_visual_palette" in globals() else (_base_c, _base_c, _base_c, "auto")
+    c_col = _ui_c
 
 
     if not auto_bg:
@@ -10247,13 +10426,17 @@ def run_scan(from_cache=False, auto_bg=False):
         bg_line = "".join(render_bg(CFG.get("bg", 6), 3, w=74, h=6).__getitem__(2))
 
 
-        print(f"{DIM}{c_col}{bg_line}{RST}")
+        print(f"{DIM}{_bg_c}{bg_line}{RST}")
 
 
-        print(f"{c_col}{b_line('top', 72)}\n{box_row(style_txt('NETPULSE SCANNER ENGINE • TURBO DISCOVERY') + RST, c_col)}\n{b_line('bot', 72)}{RST}")
+        if not CFG.get("ui_color") and _ui_c in ("\033[38;2;16;185;129m", "\x1b[38;2;16;185;129m"):
+            _ui_c = "\033[96m"
+        if not CFG.get("bg_color") and _bg_c in ("\033[38;2;16;185;129m", "\x1b[38;2;16;185;129m"):
+            _bg_c = "\033[38;5;39m"
+        print(f"{_ui_c}{b_line('top', 72)}\n{box_row(style_txt('NETPULSE SCANNER ENGINE • TURBO DISCOVERY') + RST, _ui_c)}\n{b_line('bot', 72)}{RST}")
 
 
-        print(render_pulse_bar(4, 74, c_col))
+        print(render_pulse_bar(4, 74, _ui_c))
 
 
     work, all_sources, bl, by_src = list(), set(), load_bl(), {}
@@ -10289,13 +10472,13 @@ def run_scan(from_cache=False, auto_bg=False):
             alive = [tuple(x) for x in c_nodes[off:off + cap]]; save_cache(c_nodes, off + len(alive))
 
 
-            if not auto_bg: print(f"\n{c_col}[КЭШ] Допроверка {off + 1}..{off + len(alive)} из {len(c_nodes)}...{RST}")
+            if not auto_bg: print(f"\n{_ui_c}[КЭШ] Допроверка {off + 1}..{off + len(alive)} из {len(c_nodes)}...{RST}")
 
 
         else:
 
 
-            if not auto_bg: print(f"\n{c_col}{tr('s1')}{RST}")
+            if not auto_bg: print(f"\n{_txt_c}{tr('s1')}{RST}")
 
 
             urls, t1, db = list(), time.time(), load_src_db()
@@ -10446,7 +10629,7 @@ def run_scan(from_cache=False, auto_bg=False):
                 for r in repos: all_sources.add(f"gh:{r.get('full_name')}")
 
 
-                with ThreadPoolExecutor(max_workers=16) as ex:
+                with ThreadPoolExecutor(max_workers=24) as ex:
 
 
                     for idx, f_urls in enumerate(ex.map(get_files, repos), 1):
@@ -10458,7 +10641,7 @@ def run_scan(from_cache=False, auto_bg=False):
                         if not auto_bg: draw_bar(idx, len(repos), f"| URLs: {len(urls)}", t1)
 
 
-            if not auto_bg: print(f"{c_col}{tr('s2')} ({len(urls)})...{RST}")
+            if not auto_bg: print(f"{_txt_c}{tr('s2')} ({len(urls)})...{RST}")
 
 
             raw, done, t2, by_cat = list(), 0, time.time(), {"GitHub": 0, "Web": 0, "TG": 0}
@@ -10494,7 +10677,7 @@ def run_scan(from_cache=False, auto_bg=False):
                     if not auto_bg and (done % 10 == 0 or done == len(urls)): draw_bar(done, len(urls), "", t2)
 
 
-            if not auto_bg: print(f"  {c_col}-> Собрано: GitHub: {by_cat['GitHub']} | Web: {by_cat['Web']} | TG: {by_cat['TG']}{RST}")
+            if not auto_bg: print(f"  {_ui_c}-> Собрано: GitHub: {by_cat['GitHub']} | Web: {by_cat['Web']} | TG: {by_cat['TG']}{RST}")
 
 
             filtered = smart_prefilter(raw)
@@ -10503,7 +10686,7 @@ def run_scan(from_cache=False, auto_bg=False):
             for src, _ in filtered: SRC_STATS[src] = 0
 
 
-            if not auto_bg: print(f"{c_col}{tr('s3')} ({len(raw)} -> {len(filtered)})...{RST}")
+            if not auto_bg: print(f"{_txt_c}{tr('s3')} ({len(raw)} -> {len(filtered)})...{RST}")
 
 
             alive_all = run_tcp_filter(filtered, time.time(), silent=auto_bg)
@@ -10533,7 +10716,7 @@ def run_scan(from_cache=False, auto_bg=False):
             save_cache([list(x) for x in ordered_all], len(alive))
 
 
-        if not auto_bg: print(f"{c_col}{tr('s4')} ({len(alive)})...{RST}")
+        if not auto_bg: print(f"{_txt_c}{tr('s4')} ({len(alive)})...{RST}")
 
 
         work = execute_batch_pool(alive, b_workers, b_size, silent=auto_bg)
@@ -10555,7 +10738,7 @@ def run_scan(from_cache=False, auto_bg=False):
     except KeyboardInterrupt:
 
 
-        STOP_EVENT.set(); time.sleep(0.2); print(f"\n{c_col}[!] Стоп. Найдено: {len(work or [])}{RST}")
+        STOP_EVENT.set(); time.sleep(0.2); print(f"\n{_ui_c}[!] Стоп. Найдено: {len(work or [])}{RST}")
 
 
         if not work: return
@@ -10994,7 +11177,7 @@ def ui_telemetry_worker():
             ts = shutil.get_terminal_size((120, 30))
 
 
-            UI_CACHE["rpanel"] = build_right_panel(CFG["color"], min(54, max(80, ts.columns) - 81)) if ts.columns >= 116 else list()
+            UI_CACHE["rpanel"] = build_right_panel(_get_visual_colors(CFG.get("color", "\033[96m"))[0] if "_get_visual_colors" in globals() else CFG["color"], min(54, max(80, ts.columns) - 81)) if ts.columns >= 116 else list()
 
 
         except Exception: pass
@@ -11259,6 +11442,8 @@ def playlist_folders_ui():
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     root_m = os.path.abspath("music")
@@ -11610,6 +11795,8 @@ def easter_egg_ui():
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     os.system("cls" if os.name == "nt" else "clear")
@@ -11951,6 +12138,47 @@ def start_hud_overlay():
     threading.Thread(target=_run, daemon=True).start()
 
 
+def auto_heal_top(force=False):
+    c = CFG.get("color", "")
+    if not os.path.exists("best_configs.txt"):
+        if force:
+            print(f"\033[93m[!] Файл best_configs.txt не найден.\033[0m")
+            input("\nEnter для возврата...")
+        return 0
+    try:
+        with open("best_configs.txt", "r", encoding="utf-8") as f:
+            rows = [ln.strip() for ln in f if ln.strip()]
+    except Exception as exc:
+        if force:
+            print(f"\033[91m[!] Ошибка чтения best_configs.txt: {exc}\033[0m")
+            input("\nEnter для возврата...")
+        return 0
+    if len(rows) < 2 and not force:
+        return 0
+    if force:
+        os.system("cls" if os.name == "nt" else "clear")
+        print(f"{c}=== АВТО-ЛЕЧЕНИЕ ТОП-СЕРВЕРОВ ==={RST}")
+        print(f"[*] Проверяю Топ-{min(10, len(rows))} узлов...")
+    top_n, rest = rows[:10], rows[10:]
+    fav_bases = {first(x.split("#"), x) for x in load_favs()} if "load_favs" in globals() else set()
+    alive_top = []
+    removed_cnt = 0
+    for ln in top_n:
+        uri_clean = first(ln.split("#"), ln)
+        is_ok = run_single_test(uri_clean, False, False) is not None
+        if is_ok or uri_clean in fav_bases:
+            alive_top.append(ln)
+        else:
+            removed_cnt += 1
+    if removed_cnt > 0:
+        with open("best_configs.txt", "w", encoding="utf-8") as f:
+            f.write("\n".join(alive_top + rest) + ("\n" if (alive_top + rest) else ""))
+        notify_tray("NETPULSE Auto-Heal", f"Удалено мёртвых из Топ-{len(top_n)}: {removed_cnt}")
+    if force:
+        print(f"[+] Готово! Удалено мёртвых: {removed_cnt}, осталось в списке: {len(alive_top + rest)}")
+        input("\nEnter для возврата...")
+    return removed_cnt
+
 def auto_heal_loop():
 
 
@@ -12077,9 +12305,116 @@ def render_pulse_bar(tick, width, c):
 
 
 
+
+import datetime as _dt_vis
+
+_SEASON_PALETTE = {
+    "winter": {
+        "ui": "\033[38;5;39m",
+        "txt": "\033[97m",
+        "bg": "\033[38;5;117m",
+        "chars": ("*", ".", "+", "·", "❄"),
+        "label": "Зима",
+    },
+    "spring": {
+        "ui": "\033[92m",
+        "txt": "\033[38;5;120m",
+        "bg": "\033[38;5;48m",
+        "chars": ("~", "+", ".", "^", "*"),
+        "label": "Весна",
+    },
+    "summer": {
+        "ui": "\033[38;2;255;215;0m",
+        "txt": "\033[93m",
+        "bg": "\033[38;5;214m",
+        "chars": ("*", "~", "+", ".", ":"),
+        "label": "Лето",
+    },
+    "autumn": {
+        "ui": "\033[38;5;208m",
+        "txt": "\033[38;2;255;80;80m",
+        "bg": "\033[38;5;166m",
+        "chars": (",", "/", "~", ".", "*"),
+        "label": "Осень",
+    },
+}
+
+def _resolve_season_key() -> str:
+    s = str(CFG.get("season", "auto") or "auto").strip().lower()
+    if s in _SEASON_PALETTE:
+        return s
+    m = _dt_vis.datetime.now().month
+    if m in (12, 1, 2):
+        return "winter"
+    if m in (3, 4, 5):
+        return "spring"
+    if m in (6, 7, 8):
+        return "summer"
+    return "autumn"
+
+def _resolve_custom_color(key_name: str, fallback: str) -> str:
+    val = str(CFG.get(key_name, "") or "").strip()
+    if not val or val == "auto":
+        return fallback
+    if "COLORS" in globals() and val in COLORS:
+        entry = COLORS[val]
+        if isinstance(entry, (list, tuple)) and entry:
+            return str(entry[0])
+    low = val.lower()
+    if "COLORS" in globals():
+        for _k, _entry in COLORS.items():
+            if isinstance(_entry, (list, tuple)) and len(_entry) >= 2:
+                if low in str(_entry[1]).lower():
+                    return str(_entry[0])
+    alias_map = {
+        "green": "\033[92m", "cyan": "\033[96m", "purple": "\033[95m",
+        "amber": "\033[93m", "yellow": "\033[93m", "white": "\033[97m",
+        "red": "\033[91m", "blue": "\033[38;5;39m", "mint": "\033[38;5;48m",
+        "orange": "\033[38;5;208m", "pink": "\033[38;5;198m", "violet": "\033[38;2;138;43;226m",
+        "gold": "\033[38;2;255;215;0m", "aqua": "\033[38;2;0;255;170m", "coral": "\033[38;2;255;80;80m",
+    }
+    if low in alias_map:
+        return alias_map[low]
+    hx = low.lstrip("#")
+    if len(hx) == 6 and all(c in "0123456789abcdef" for c in hx):
+        return f"\033[38;2;{int(hx[0:2],16)};{int(hx[2:4],16)};{int(hx[4:6],16)}m"
+    if val.startswith("\033"):
+        return val
+    return fallback
+
+def _get_visual_colors(base_c: str = ""):
+    s_key = _resolve_season_key()
+    s_cfg = _SEASON_PALETTE.get(s_key, {})
+    s_mode = str(CFG.get("season", "auto") or "auto").strip().lower()
+    use_season_col = (s_mode != "off")
+    ui_fb = s_cfg.get("ui", base_c or CFG.get("color", "\033[96m")) if use_season_col else (base_c or CFG.get("color", "\033[96m"))
+    txt_fb = s_cfg.get("txt", base_c or CFG.get("color", "\033[96m")) if use_season_col else (base_c or CFG.get("color", "\033[96m"))
+    bg_fb = s_cfg.get("bg", base_c or CFG.get("color", "\033[96m")) if use_season_col else (base_c or CFG.get("color", "\033[96m"))
+    return (
+        _resolve_custom_color("ui_color", ui_fb),
+        _resolve_custom_color("txt_color", txt_fb),
+        _resolve_custom_color("bg_color", bg_fb),
+        s_key,
+    )
+
+def _apply_seasonal_bg_grid(grid, bg_type, tick):
+    if not grid or str(CFG.get("season", "auto") or "auto").strip().lower() == "off":
+        return grid
+    s_key = _resolve_season_key()
+    chars = _SEASON_PALETTE.get(s_key, {}).get("chars")
+    if not chars:
+        return grid
+    out = []
+    for r_i, row in enumerate(grid):
+        row_chars = list(row) if not isinstance(row, list) else list(row)
+        for c_i, ch in enumerate(row_chars):
+            if ch not in (" ", ""):
+                row_chars[c_i] = chars[(r_i * 3 + c_i + int(tick)) % len(chars)]
+        out.append("".join(row_chars) if isinstance(row, str) else row_chars)
+    return out
+
+
 def render_bg(bg_type, tick, w=78, h=28):
-
-
     w = max(10, int(w))
 
 
@@ -12188,8 +12523,8 @@ def render_bg(bg_type, tick, w=78, h=28):
         for x in range(1, w - 1): grid[y][x] = "═" if x % 2 == 0 else "─"
 
 
-    return grid
-
+    _g_out = grid
+    return _apply_seasonal_bg_grid(_g_out, bg_type, tick) if '_apply_seasonal_bg_grid' in globals() else _g_out
 
 
 
@@ -12432,6 +12767,103 @@ def apply_preset_ui():
 
 
 
+
+def _pick_element_color_or_season():
+    if "_get_visual_colors" not in globals():
+        return False
+    while True:
+        _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m"))
+        s_lbl = _SEASON_PALETTE.get(_s_k, {}).get("label", _s_k) if "_SEASON_PALETTE" in globals() else _s_k
+        print(f"\n{_ui_c}--- ЦВЕТА ЭЛЕМЕНТОВ И СЕЗОН (текущий сезон: {s_lbl} [{CFG.get('season', 'auto')}]) ---{RST}")
+        print(f"  1. Общий цвет темы        [{CFG.get('cname', 'Cyan')}]")
+        print(f"  2. Цвет рамок и заголовков  [{CFG.get('ui_color', 'auto')}]")
+        print(f"  3. Цвет текста пунктов      [{CFG.get('txt_color', 'auto')}]")
+        print(f"  4. Цвет анимированного фона [{CFG.get('bg_color', 'auto')}]")
+        print(f"  5. Сезон (фон и палитра)    [{CFG.get('season', 'auto')}]")
+        print(f"  6. Сбросить раздельные цвета и сезон в авто")
+        print(f"  0. Назад")
+        ch = input("Выбор > ").strip().lower()
+        if ch in ("", "0"):
+            return True
+        if ch == "1":
+            return False
+        if ch in ("2", "3", "4"):
+            key_map = {"2": "ui_color", "3": "txt_color", "4": "bg_color"}
+            cfg_k = key_map[ch]
+            if "COLORS" in globals():
+                opts = ", ".join(f"{k}:{v[1].split('/')[0].strip()}" for k, v in list(COLORS.items())[:10])
+                print(f"  Цвета: {opts} | auto (сброс)")
+            val = input("Номер цвета из палитры или 'auto' > ").strip().lower()
+            if val in ("auto", "reset", "сброс", ""):
+                CFG[cfg_k] = "auto"
+            else:
+                CFG[cfg_k] = val
+            save_cfg()
+        elif ch == "5":
+            print("  Сезоны: 1=auto (по дате), 2=winter (зима), 3=spring (весна), 4=summer (лето), 5=autumn (осень), 6=off (выкл)")
+            s_in = input("Выбор сезона > ").strip().lower()
+            s_map = {"1": "auto", "auto": "auto", "2": "winter", "winter": "winter", "зима": "winter",
+                     "3": "spring", "spring": "spring", "весна": "spring",
+                     "4": "summer", "summer": "summer", "лето": "summer",
+                     "5": "autumn", "autumn": "autumn", "осень": "autumn",
+                     "6": "off", "off": "off", "выкл": "off"}
+            if s_in in s_map:
+                CFG["season"] = s_map[s_in]
+                save_cfg()
+        elif ch == "6":
+            CFG["ui_color"] = "auto"
+            CFG["txt_color"] = "auto"
+            CFG["bg_color"] = "auto"
+            CFG["season"] = "auto"
+            save_cfg()
+
+
+
+def _elements_and_season_ui():
+    while True:
+        c = CFG.get("color", "\033[96m")
+        _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(c) if "_get_visual_colors" in globals() else (c, c, c, "auto")
+        s_lbl = _SEASON_PALETTE.get(_s_k, {}).get("label", _s_k) if "_SEASON_PALETTE" in globals() else _s_k
+        print(f"\n{_ui_c}=== ЦВЕТА ЭЛЕМЕНТОВ И СЕЗОН (активен: {s_lbl} [{CFG.get('season', 'auto')}]) ==={RST}")
+        print(f"  1. Цвет рамок / заголовков  [{CFG.get('ui_color', 'auto')}]")
+        print(f"  2. Цвет текста / пунктов    [{CFG.get('txt_color', 'auto')}]")
+        print(f"  3. Цвет фона и анимации     [{CFG.get('bg_color', 'auto')}]")
+        print(f"  4. Сезон (фон + палитра)    [{CFG.get('season', 'auto')}]")
+        print(f"  5. Сбросить всё в авто")
+        print(f"  0. Назад")
+        ch = input("\n> ").strip().lower()
+        if not ch or ch == "0":
+            break
+        if ch in ("1", "2", "3"):
+            key_map = {"1": "ui_color", "2": "txt_color", "3": "bg_color"}
+            cfg_key = key_map[ch]
+            for k, (col, nm) in COLORS.items():
+                print(f"  {k:<2}. {col}{nm}{RST}")
+            val = input("Номер цвета из палитры или 'auto' > ").strip().lower()
+            CFG[cfg_key] = "auto" if val in ("", "auto", "сброс", "reset") else val
+            save_cfg()
+        elif ch == "4":
+            print("  1. auto (по дате) | 2. winter (зима) | 3. spring (весна) | 4. summer (лето) | 5. autumn (осень) | 6. off (выкл)")
+            s_in = input("Сезон > ").strip().lower()
+            s_map = {
+                "1": "auto", "auto": "auto", "авто": "auto",
+                "2": "winter", "winter": "winter", "зима": "winter",
+                "3": "spring", "spring": "spring", "весна": "spring",
+                "4": "summer", "summer": "summer", "лето": "summer",
+                "5": "autumn", "autumn": "autumn", "осень": "autumn",
+                "6": "off", "off": "off", "выкл": "off",
+            }
+            if s_in in s_map:
+                CFG["season"] = s_map[s_in]
+                save_cfg()
+        elif ch == "5":
+            CFG["ui_color"] = "auto"
+            CFG["txt_color"] = "auto"
+            CFG["bg_color"] = "auto"
+            CFG["season"] = "auto"
+            save_cfg()
+
+
 def customize_ui():
 
 
@@ -12440,80 +12872,65 @@ def customize_ui():
 
     while True:
 
+        c = CFG["color"]
+        _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(c) if "_get_visual_colors" in globals() else (c, c, c, "auto")
 
         os.system("cls" if os.name == "nt" else "clear")
 
-
         f_name = first(BANNERS.get(CFG.get("font", 1), ("Block 3D", None)), "Block 3D")
-
 
         ts_n = TSTYLE_NAMES.get(CFG.get("tstyle", 1), "Normal")
 
-
         b_str = tr("bgs").get(CFG.get("bg", 6), "ДНК")
-
 
         g_lbl = ['Выкл', 'Неон-Градиент', 'Живая волна'][CFG.get('grad', 1)]
 
+        for prev_ln in colorize_logo(list(BANNERS.get(CFG.get("font", 1), list(BANNERS.values())))[-1], 4, _ui_c): print(prev_ln)
 
-        for prev_ln in colorize_logo(list(BANNERS.get(CFG.get("font", 1), list(BANNERS.values())))[-1], 4, c): print(prev_ln)
+        ch_row = f"{_txt_c}{style_txt('CUSTOMIZATION STUDIO')}{RST}{_ui_c} │ Цвет: \x1b[97m{CFG['cname']}\x1b[0m{_ui_c} │ Фон: \x1b[96m{b_str}\x1b[0m{_ui_c} │ Град: \x1b[93m{g_lbl}\x1b[0m"
 
+        print(f"{_ui_c}╔{'═' * 72}╗{RST}\n{box_row(ch_row, _ui_c)}\n{_ui_c}╚{'═' * 72}╝{RST}")
 
-        ch_row = f"{style_txt('CUSTOMIZATION STUDIO')}{RST}{c} │ Цвет: \x1b[97m{CFG['cname']}\x1b[0m{c} │ Фон: \x1b[96m{b_str}\x1b[0m{c} │ Град: \x1b[93m{g_lbl}\x1b[0m"
+        print(f"  {_ui_c}1.{RST} {_txt_c}{style_txt('Изменить ЦВЕТ интерфейса')}{RST}       {DIM}(Палитра + свой RGB / HEX){RST}")
 
+        print(f"  {_ui_c}2.{RST} {_txt_c}{style_txt('Изменить АНИМАЦИЮ ФОНА')}{RST}         {DIM}(10 режимов + Выкл){RST}")
 
-        print(f"{c}╔{'═' * 72}╗{RST}\n{box_row(ch_row, c)}\n{c}╚{'═' * 72}╝{RST}")
+        print(f"  {_ui_c}3.{RST} {_txt_c}{style_txt('Изменить ШРИФТ ЛОГОТИПА')}{RST}        {DIM}({f_name}){RST}")
 
+        print(f"  {_ui_c}4.{RST} {_txt_c}{style_txt('Изменить СТИЛЬ ТЕКСТА')}{RST}           {DIM}({ts_n}){RST}")
 
-        print(f"  {c}1.{RST} {style_txt('Изменить ЦВЕТ интерфейса')}{RST}       {DIM}(Палитра + свой RGB / HEX){RST}")
+        print(f"  {_ui_c}5.{RST} {_txt_c}{style_txt('Готовые ТЕМЫ в 1 клик')}{RST}          {DIM}(4 авторских пресета){RST}")
 
-
-        print(f"  {c}2.{RST} {style_txt('Изменить АНИМАЦИЮ ФОНА')}{RST}         {DIM}(10 режимов + Выкл){RST}")
-
-
-        print(f"  {c}3.{RST} {style_txt('Изменить ШРИФТ ЛОГОТИПА')}{RST}        {DIM}({f_name}){RST}")
-
-
-        print(f"  {c}4.{RST} {style_txt('Изменить СТИЛЬ ТЕКСТА')}{RST}           {DIM}({ts_n}){RST}")
-
-
-        print(f"  {c}5.{RST} {style_txt('Готовые ТЕМЫ в 1 клик')}{RST}          {DIM}(4 авторских пресета){RST}")
-
-
-        print(f"  {c}6.{RST} {style_txt('Режим ГРАДИЕНТА логотипа')}{RST}       \033[96m[{g_lbl}]\033[0m")
-
+        print(f"  {_ui_c}6.{RST} {_txt_c}{style_txt('Режим ГРАДИЕНТА логотипа')}{RST}       {_ui_c}[{g_lbl}]{RST}")
 
         bs_nm = B_STYLES.get(CFG.get("bstyle", 1), B_STYLES.get(1)).__getitem__(0)
 
-
-        print(f"  {c}7.{RST} {style_txt('Стиль РАМОК карточек')}{RST}         \033[96m[{bs_nm}]\033[0m")
-
+        print(f"  {_ui_c}7.{RST} {_txt_c}{style_txt('Стиль РАМОК карточек')}{RST}         {_ui_c}[{bs_nm}]{RST}")
 
         wf_nm = CFG.get("winfont", "Consolas")
 
-
         mu_s = f"ВКЛ ({CFG.get('music_vol', 60)}%)" if CFG.get("music", False) else "ВЫКЛ"
-
 
         ov_nm = ["2-строчный", "1-строчный"].__getitem__(0 if CFG.get("ov_style", 1) == 1 else 1)
 
+        print(f"  {_ui_c}8.{RST} {_txt_c}{style_txt('Шрифт ОКНА терминала')}{RST}       {_ui_c}[{wf_nm}]{RST}")
 
-        print(f"  {c}8.{RST} {style_txt('Шрифт ОКНА терминала')}{RST}       \033[96m[{wf_nm}]\033[0m")
+        print(f"  {_ui_c}9.{RST} {_txt_c}{style_txt('Фоновая МУЗЫКА и громкость')}{RST}  {_ui_c}[{mu_s}]{RST}")
 
+        print(f"  {_ui_c}10.{RST} {_txt_c}{style_txt('Настройка HUD-ОВЕРЛЕЯ')}{RST}       {_ui_c}[{ov_nm} | {CFG.get('ov_alpha', 100)}%]{RST}")
 
-        print(f"  {c}9.{RST} {style_txt('Фоновая МУЗЫКА и громкость')}{RST}  \033[96m[{mu_s}]\033[0m")
-
-
-        print(f"  {c}10.{RST} {style_txt('Настройка HUD-ОВЕРЛЕЯ')}{RST}       \033[96m[{ov_nm} | {CFG.get('ov_alpha', 100)}%]\033[0m")
-
-
-        print(f"  {c}0.{RST} {style_txt('Назад в главное меню')}{RST}")
+        _s_now = str(CFG.get("season", "auto") or "auto")
+        print(f"  {_ui_c}11.{RST} {_txt_c}{style_txt('Цвета элементов и Сезон')}{RST}     {_ui_c}[{_s_now} | UI:{CFG.get('ui_color','auto')} | BG:{CFG.get('bg_color','auto')}][0m")
+        print(f"  {_ui_c}0.{RST} {_txt_c}{style_txt('Назад в главное меню')}{RST}")
 
 
         act = input("\n> ").strip()
 
 
         if not act or act == "0": break
+        elif act == "11":
+            if "_elements_and_season_ui" in globals():
+                _elements_and_season_ui()
 
 
         elif act == "1":
@@ -13102,33 +13519,27 @@ def show_menu():
                 lim_c = CFG["limit"]
 
 
-                l0, l1, l2, l3, l4, l5 = colorize_logo(b_lines, tick, c)
+                _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(c) if "_get_visual_colors" in globals() else (c, c, c, "auto")
 
+                l0, l1, l2, l3, l4, l5 = colorize_logo(b_lines, tick, _ui_c)
 
-                hdr_lines = [l0, l1, l2, l3, l4, l5, f"{c}{' ' * 14}:: {style_txt(tr('sub'))} ::{RST}", f"{c}{' ' * 12}[ {tr('auth')}{vpn_tag} ]{RST}", f"{c}{'=' * 74}{RST}"]
-
+                hdr_lines = [l0, l1, l2, l3, l4, l5, f"{_ui_c}{' ' * 14}:: {_txt_c}{style_txt(tr('sub'))}{RST}{_ui_c} ::{RST}", f"{_ui_c}{' ' * 12}[ {tr('auth')}{vpn_tag} ]{RST}", f"{_ui_c}{'=' * 74}{RST}"]
 
                 body_lines = [
 
+                    f"  {_txt_c}{style_txt('1. VPN / Прокси / Сканер')}{RST}{_ui_c}{cache_tag}{repo_tag}{RST}",
 
-                    f"  {style_txt('1. VPN / Прокси / Сканер')}{RST}{c}{cache_tag}{repo_tag}{RST}",
+                    f"  {_txt_c}{style_txt('2. Музыка и Плейлисты')}{RST}        {_ui_c}[Треков: {len(PLAYLIST_FILES)} | {CFG.get('custom_music_query') or 'synthwave lofi'}]{RST}",
 
+                    f"  {_txt_c}{style_txt('3. Настройки')}{RST}                 {_ui_c}[Прокси: {px_s} | {CFG.get('lang', 'RU')} | :{CFG.get('sub_port', 18080)}]{RST}",
 
-                    f"  {style_txt('2. Музыка и Плейлисты')}{RST}        {c}[Треков: {len(PLAYLIST_FILES)} | {CFG.get('custom_music_query') or 'synthwave lofi'}]{RST}",
+                    f"  {_txt_c}{style_txt('4. Кастомизация')}{RST}              {_ui_c}[{CFG['cname']} | {f_name} | {ts_n} | {b_str}]{RST}",
 
+                    f"  {_txt_c}{style_txt('5. Мультитул (VLC / Браузер / P2P / Запросы)')}{RST}",
 
-                    f"  {style_txt('3. Настройки')}{RST}                 {c}[Прокси: {px_s} | {CFG.get('lang', 'RU')} | :{CFG.get('sub_port', 18080)}]{RST}",
+                    f"  {_txt_c}{style_txt('Авто-Админ [A]: ' + ('ВКЛ' if CFG.get('auto_admin', False) else 'ВЫКЛ') + ' | Права: ' + ('ADMIN' if is_admin() else 'USER'))}{RST}",
 
-
-                    f"  {style_txt('4. Кастомизация')}{RST}              {c}[{CFG['cname']} | {f_name} | {ts_n} | {b_str}]{RST}",
-
-
-                    f"  {style_txt('5. Мультитул (VLC / Браузер / P2P / Запросы)')}{RST}",
-
-
-                    f"  {style_txt('Авто-Админ [A]: ' + ('ВКЛ' if CFG.get('auto_admin', False) else 'ВЫКЛ') + ' | Права: ' + ('ADMIN' if is_admin() else 'USER'))}{RST}",
-                    f"  {style_txt('0. Выход | [P] Пресеты | [O] Оверлей | [M] Музыка | [N] След. | [D] Стоп | [H] Клавиши | [W] Трей')}{RST}"
-
+                    f"  {_txt_c}{style_txt('0. Выход | [P] Пресет | [O] HUD | [M] Муз | [W] Трей')}{RST}"
 
                 ]
 
@@ -13145,10 +13556,13 @@ def show_menu():
                 bg_on = CFG.get("bg", 6) != 0
 
 
-                pulse_ln = render_pulse_bar(tick, 74, c)
+                pulse_ln = render_pulse_bar(tick, 74, _ui_c)
 
 
-                prompt_ln = f"{style_txt(tr('ask'))}{RST}{c}{buf}{RST}   "
+                if '_txt_c' not in locals() or '_ui_c' not in locals():
+                    _base_c = locals().get('c', CFG.get('color', '\033[96m'))
+                    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(_base_c) if '_get_visual_colors' in globals() else (_base_c, _base_c, _base_c, 'auto')
+                prompt_ln = f"{_txt_c}{style_txt(tr('ask'))}{RST}{_ui_c}{buf}{RST}   "
 
 
                 top_lines = hdr_lines + body_lines + [pulse_ln]
@@ -13172,7 +13586,10 @@ def show_menu():
                         raw_bg = "".join(grid[(len(top_lines) + k) % len(grid)][: max(1, min(grid_w, term_w - 2))])
 
 
-                        bg_pad.append(f"{DIM}{c}{raw_bg}{RST}")
+                        if '_bg_c' not in locals():
+                            _base_c = locals().get('c', CFG.get('color', '\033[96m'))
+                            _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(_base_c) if '_get_visual_colors' in globals() else (_base_c, _base_c, _base_c, 'auto')
+                        bg_pad.append(f"{DIM}{_bg_c}{raw_bg}{RST}")
 
 
                     else:
@@ -13349,6 +13766,8 @@ def set_custom_queries_ui():
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     os.system("cls" if os.name == "nt" else "clear")
@@ -13858,6 +14277,8 @@ def vlc_cone_player_ui():
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     cone = [
@@ -16627,6 +17048,8 @@ def sni_port_checker_ui():
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     while True:
@@ -18424,6 +18847,43 @@ def _np_mod_fetch_yt_sub_channels(limit: int = 120):
     return found
 
 
+def _np_search_yt_channels(query: str, limit: int = 20):
+    import json as _j_ych, shutil as _sh_ych, subprocess as _sp_ych
+    _bin = _sh_ych.which("yt-dlp")
+    if not _bin or not (query or "").strip():
+        return []
+    _c_fn = globals().get("_np_yt_cookie_args") or globals().get("_np_mod_yt_cookie_args")
+    _c_a = _c_fn() if callable(_c_fn) else []
+    _n = max(5, min(50, int(limit)))
+    _cmd = [
+        _bin, "--no-warnings", "--flat-playlist", "--dump-single-json",
+        "--playlist-end", str(_n), *_c_a, f"ytsearch{_n}:{query.strip()} channel"
+    ]
+    try:
+        _res = _sp_ych.run(_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45)
+        if not (_res.stdout or "").strip():
+            return []
+        _data = _j_ych.loads(_res.stdout)
+    except Exception:
+        return []
+    _out, _seen = [], set()
+    for _ent in (_data.get("entries") or []):
+        if not isinstance(_ent, dict):
+            continue
+        _url = str(_ent.get("channel_url") or _ent.get("uploader_url") or _ent.get("url") or "").strip()
+        _cid = str(_ent.get("channel_id") or "").strip()
+        _name = " ".join(str(_ent.get("channel") or _ent.get("uploader") or _ent.get("title") or "").split()).strip()
+        if not _url and _cid:
+            _url = f"https://www.youtube.com/channel/{_cid}"
+        if not _url.startswith(("http://", "https://")):
+            continue
+        _norm = _url.rstrip("/")
+        if _norm.lower() in _seen:
+            continue
+        _seen.add(_norm.lower())
+        _out.append((_name or _cid or _norm, _norm))
+    return _out
+
 def _np_open_in_reader(target_url: str):
     import json as _j_op
     import shutil as _sh_op
@@ -19298,6 +19758,8 @@ def multitool_hub_ui():
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(CFG.get("color", "\033[96m")) if "_get_visual_colors" in globals() else (CFG["color"], CFG["color"], CFG["color"], "auto")
+
 
 
     while True:
@@ -19564,10 +20026,12 @@ def multitool_hub_ui():
 def _render_folder_header(folder_choice, c, term_w=80):
 
 
+    _base_c = locals().get("c") or CFG.get("color", "\033[96m")
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(_base_c) if "_get_visual_colors" in globals() else (_base_c, _base_c, _base_c, "auto")
     lines = []
 
 
-    bg_s = section_bg_strip(0, width=min(74, max(24, term_w - 4)), c=c, rows=2)
+    bg_s = section_bg_strip(0, width=min(74, max(24, term_w - 4)), c=_bg_c, rows=2)
 
 
     if bg_s:
@@ -19576,7 +20040,7 @@ def _render_folder_header(folder_choice, c, term_w=80):
         lines.extend(bg_s.splitlines())
 
 
-    lines.append(f"  {section_pulse_line(width=min(74, max(24, term_w - 4)), c=c)}")
+    lines.append(f"  {section_pulse_line(width=min(74, max(24, term_w - 4)), c=_ui_c)}")
 
 
     lines.append("")
@@ -19588,25 +20052,28 @@ def _render_folder_header(folder_choice, c, term_w=80):
         cc_now = ", ".join(sorted(CFG.get("countries", set()))) if CFG.get("countries") else "ВСЕ (кроме RU)"
 
 
-        lines.append(f"{c}[Папка 1: VPN / Прокси / Сканер]{RST} {DIM}[Страны: {cc_now}]{RST}")
+        if "_ui_c" not in locals() or "_txt_c" not in locals():
+            _base_c = locals().get("c", CFG.get("color", "\033[96m"))
+            _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(_base_c) if "_get_visual_colors" in globals() else (_base_c, _base_c, _base_c, "auto")
+        lines.append(f"{_ui_c}[Папка 1: VPN / Прокси / Сканер]{RST} {DIM}[Страны: {cc_now}]{RST}")
 
 
-        lines.append("  1. Скан серверов       2. Скан буфера/файла   3. Подключить VPN     4. Отключить VPN")
+        lines.append(f"{_txt_c}  1. Скан серверов       2. Скан буфера/файла   3. Подключить VPN     4. Отключить VPN{RST}")
 
 
-        lines.append("  5. Менеджер серверов   6. Выбор страны/прот.  7. Источники/Приор.   8. Авто-лечение ТОР")
+        lines.append(f"{_txt_c}  5. Менеджер серверов   6. Выбор страны/прот.  7. Источники/Приор.   8. Авто-лечение ТОР{RST}")
 
 
-        lines.append("  9. Свой запрос серв.  10. Чекер SNI/портов   11. Чёрный список     0. Назад")
+        lines.append(f"{_txt_c}  9. Свой запрос серв.  10. Чекер SNI/портов   11. Чёрный список     0. Назад{RST}")
 
 
     elif folder_choice == "2":
 
 
-        lines.append(f"{c}[Папка 2: Музыка и Плейлисты]{RST}")
+        lines.append(f"{_ui_c}[Папка 2: Музыка и Плейлисты]{RST}")
 
 
-        lines.append("  1. Вкл/Выкл музыку   2. След. трек         3. Папки плейлистов   4. Скачать в music/")
+        lines.append(f"{_txt_c}  1. Вкл/Выкл музыку   2. След. трек         3. Папки плейлистов   4. Скачать в music/{RST}")
 
 
         lines.append("  5. Свой запрос муз.  6. VLC-конус плеер    0. Назад")
@@ -19615,10 +20082,10 @@ def _render_folder_header(folder_choice, c, term_w=80):
     elif folder_choice == "3":
 
 
-        lines.append(f"{c}[Папка 3: Настройки]{RST}")
+        lines.append(f"{_ui_c}[Папка 3: Настройки]{RST}")
 
 
-        lines.append("  1. Системный прокси  2. Проверка ядер       3. Аудит VPN на ПК    4. Целостность кода")
+        lines.append(f"{_txt_c}  1. Системный прокси  2. Проверка ядер       3. Аудит VPN на ПК    4. Целостность кода{RST}")
 
 
         lines.append("  5. Туториал          6. Режим разработчика   0. Назад")
@@ -19627,10 +20094,13 @@ def _render_folder_header(folder_choice, c, term_w=80):
     elif folder_choice == "4":
 
 
-        lines.append(f"{c}[Папка 4: Кастомизация]{RST}")
+        if "_ui_c" not in locals() or "_txt_c" not in locals():
+            _base_c = locals().get("c") or CFG.get("color", "\033[96m")
+            _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(_base_c) if "_get_visual_colors" in globals() else (_base_c, _base_c, _base_c, "auto")
+        lines.append(f"{_ui_c}[Папка 4: Кастомизация]{RST}")
 
 
-        lines.append("  1. Тема/Цвет/Фон/Шрифт  2. HUD-оверлей [O]  3. Пасхалки  0. Назад")
+        lines.append(f"{_txt_c}  1. Тема/Цвет/Фон/Шрифт  2. HUD-оверлей [O]  3. Пасхалки  0. Назад{RST}")
 
 
     return lines
@@ -19863,6 +20333,7 @@ def folder_menu_router(folder_choice):
 
 
     c = CFG["color"]
+    _ui_c, _txt_c, _bg_c, _s_k = _get_visual_colors(c) if "_get_visual_colors" in globals() else (c, c, c, "auto")
 
 
     if folder_choice == "1":
@@ -20203,3 +20674,124 @@ except Exception: disconnect_vpn(); traceback.print_exc(); input("\nEnter...")
 
 
 
+
+
+
+
+### === NETPULSE FULL UPGRADE SUITE (ATOMIC / HEALTH / FAILOVER / EXPORT) ===
+import json as _np_json
+import os as _np_os
+import tempfile as _np_tempfile
+import time as _np_time
+from pathlib import Path as _np_Path
+
+_NP_HEALTH_FILE = _np_Path(__file__).resolve().with_name("node_health.json")
+_NP_HEALTH_LOCK = _np_th.Lock() if "_np_th" in globals() else __import__("threading").Lock()
+
+def _np_visual_palette(base_c: str = ""):
+    raw_base = base_c or (CFG.get("color", "\033[96m") if "CFG" in globals() else "\033[96m")
+    if "_get_visual_colors" in globals():
+        try:
+            return _get_visual_colors(raw_base)
+        except Exception:
+            pass
+    return (raw_base, raw_base, raw_base, "auto")
+
+def _np_atomic_write_json(path_obj, payload, indent=2):
+    target_p = _np_Path(path_obj)
+    target_p.parent.mkdir(parents=True, exist_ok=True)
+    data_txt = _np_json.dumps(payload, ensure_ascii=False, indent=indent)
+    fd, tmp_name = _np_tempfile.mkstemp(prefix=".np_tmp_", suffix=".json", dir=str(target_p.parent))
+    try:
+        with _np_os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(data_txt)
+            fh.flush()
+            _np_os.fsync(fh.fileno())
+        _np_os.replace(tmp_name, str(target_p))
+    except Exception:
+        try:
+            if _np_os.path.exists(tmp_name):
+                _np_os.unlink(tmp_name)
+        except Exception:
+            pass
+        raise
+
+def _np_load_health():
+    with _NP_HEALTH_LOCK:
+        if not _NP_HEALTH_FILE.exists():
+            return {}
+        try:
+            raw = _np_json.loads(_NP_HEALTH_FILE.read_text(encoding="utf-8"))
+            return raw if isinstance(raw, dict) else {}
+        except Exception:
+            return {}
+
+def _np_record_node_health(uri: str, ok: bool, ping_ms=None, speed_mbps=None):
+    if not uri:
+        return
+    base_key = uri.split("#", 1)[0].strip()
+    if not base_key:
+        return
+    with _NP_HEALTH_LOCK:
+        try:
+            db = _np_json.loads(_NP_HEALTH_FILE.read_text(encoding="utf-8")) if _NP_HEALTH_FILE.exists() else {}
+            if not isinstance(db, dict):
+                db = {}
+        except Exception:
+            db = {}
+        entry = db.get(base_key) if isinstance(db.get(base_key), dict) else {"ok": 0, "fail": 0, "last_ok": 0.0, "last_ping": None, "last_speed": None}
+        if ok:
+            entry["ok"] = int(entry.get("ok", 0)) + 1
+            entry["last_ok"] = _np_time.time()
+            if ping_ms is not None:
+                entry["last_ping"] = ping_ms
+            if speed_mbps is not None:
+                entry["last_speed"] = speed_mbps
+        else:
+            entry["fail"] = int(entry.get("fail", 0)) + 1
+        db[base_key] = entry
+        try:
+            _np_atomic_write_json(_NP_HEALTH_FILE, db, indent=2)
+        except Exception:
+            pass
+
+def _np_rank_nodes_by_health(rows):
+    db = _np_load_health()
+    if not db or not rows:
+        return list(rows)
+    now_ts = _np_time.time()
+    scored = []
+    for idx_r, item in enumerate(rows):
+        uri_s = item[1] if isinstance(item, (list, tuple)) and len(item) >= 2 else str(item)
+        base_k = uri_s.split("#", 1)[0].strip()
+        st = db.get(base_k) if isinstance(db.get(base_k), dict) else {}
+        ok_c = int(st.get("ok", 0))
+        fail_c = int(st.get("fail", 0))
+        last_ok = float(st.get("last_ok", 0.0) or 0.0)
+        recent_bonus = 2.0 if (last_ok > 0 and (now_ts - last_ok) < 86400) else 0.0
+        score = (ok_c * 3.0) + recent_bonus - (fail_c * 2.5)
+        scored.append((-score, idx_r, item))
+    scored.sort(key=lambda t: (t[0], t[1]))
+    return [t[2] for t in scored]
+
+def _np_source_hit_rate(st_dict: dict) -> float:
+    if not isinstance(st_dict, dict):
+        return 0.0
+    tot = int(st_dict.get("collected", 0) or 0)
+    wrk = int(st_dict.get("working", 0) or 0)
+    if tot <= 0:
+        return 0.0
+    return round((wrk / tot) * 100.0, 1)
+
+def _np_export_bundle(out_path="netpulse_bundle_export.json"):
+    snap_cfg = dict(CFG) if "CFG" in globals() else {}
+    if isinstance(snap_cfg.get("countries"), set):
+        snap_cfg["countries"] = sorted(list(snap_cfg["countries"]))
+    bundle = {
+        "exported_at": int(_np_time.time()),
+        "cfg": snap_cfg,
+        "health_count": len(_np_load_health()),
+    }
+    dest = _np_Path(__file__).resolve().with_name(out_path)
+    _np_atomic_write_json(dest, bundle, indent=2)
+    return str(dest)
