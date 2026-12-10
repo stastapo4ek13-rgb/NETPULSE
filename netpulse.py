@@ -151,7 +151,7 @@ TIMEOUT = 6.5
 GH_HOST = "https://" + "github.com"
 
 
-GH = "https://github.com"
+GH = "https://api.github.com"
 
 
 RAW = "https://githubusercontent.com"
@@ -566,10 +566,10 @@ def download_cores(force=False):
     tasks = list()
 
 
-    if force or not x_bin or not os.path.exists(x_bin): tasks.append(("Xray-core", "XTLS/Xray-core", "xray-windows-64.zip", "xray.exe", "xray"))
+    if force or not x_bin or not os.path.exists(x_bin): tasks.append(("Xray-core", "XTLS/Xray-core", "windows-64.zip", "xray.exe", "xray"))
 
 
-    if force or not s_bin or not os.path.exists(s_bin): tasks.append(("sing-box", "SagerNet/sing-box", "windows-amd64.zip", "sing-box.exe", "singbox"))
+    if force or not s_bin or not os.path.exists(s_bin): tasks.append(("sing-box", "SagerNet/sing-box", "windows-amd64", "sing-box.exe", "singbox"))
 
 
     if not tasks: print(f"{c}[+] Оба ядра уже установлены!{RST}"); return True
@@ -590,7 +590,12 @@ def download_cores(force=False):
             r.raise_for_status()
 
 
-            dl_url = next((a.get("browser_download_url", "") for a in r.json().get("assets", list()) if kw in a.get("name", "").lower() and a.get("name", "").lower().endswith(".zip")), "")
+            dl_url = ""
+            for a in r.json().get("assets", list()):
+                name = a.get("name", "").lower()
+                if name.endswith(".zip") and re.search(kw.lower(), name):
+                    dl_url = a.get("browser_download_url", "")
+                    break
 
 
             if not dl_url: continue
@@ -904,6 +909,21 @@ def add_log(msg):
 
 
 
+
+
+def load_failed_nodes():
+    if os.path.exists(FAILED_NODES_FILE):
+        try:
+            with open(FAILED_NODES_FILE, "r", encoding="utf-8") as f:
+                return set(json.load(f))
+        except: pass
+    return set()
+
+def save_failed_nodes(nodes):
+    try:
+        with open(FAILED_NODES_FILE, "w", encoding="utf-8") as f:
+            json.dump(list(nodes), f)
+    except: pass
 
 def load_favs():
 
@@ -2805,7 +2825,7 @@ def switch_next_vpn():
 
 
 def minimize_to_tray():
-    global TRAY_HIDDEN, TRAY_HWND, TRAY_HWND, TRAY_HWND
+    global TRAY_HIDDEN, TRAY_HWND
 
 
     u32, k32, s32 = ctypes.windll.user32, ctypes.windll.kernel32, ctypes.windll.shell32
